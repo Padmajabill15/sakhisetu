@@ -1,0 +1,56 @@
+# Step completion report
+
+Date: 2026-10-21. Actual results and blockers only. Nothing here is model evidence: no real data, trained
+model or validated metric exists.
+
+## Test results (run 2026-10-21, after all changes in this step)
+
+| Command | Result |
+|---|---|
+| `.\.venv\Scripts\python.exe -m unittest discover -s tests` | Ran 186 tests, OK |
+| `node --test pwa/tests/unit.test.mjs` | 33 tests, 33 pass, 0 fail |
+| `SAKHISETU_PWA_E2E=1 node pwa/tests/e2e.mjs` (Chrome) | 10/10 browser checks passed |
+| `git add -n .` filtered for data/PDF/model/database/`.venv`/`tmp` paths | no matches |
+
+The e2e run is in desktop Chrome with an emulated 360px width. It has not been run on a physical Android device.
+
+## Delivered since the last report
+
+- PWA storage: schema versioning with a migration list, separate quota-exceeded error, storage-loss notice,
+  JSON export, clear-all with two confirmations, English fallback for blank translations.
+- Risk adapter ([pwa/js/risk.js](../pwa/js/risk.js)) validated against the
+  [prediction contract](../docs/prediction_contract.md). It returns `unavailable` while no approved model is
+  configured. The four states (unavailable, incomplete, error, ok) are unit-tested with a clearly labelled
+  stub model; the shipped app has none, and the review screen shows no score even for `ok`.
+- Dashboard: five new pages, all BLOCKED with no numbers (District analytics, Triage / review, Explainability,
+  Fairness, What-if). What-if is labelled "Scenario analysis, not causal effect".
+- [src/fairness.py](../src/fairness.py): per-group metrics, bootstrap CIs, gaps, small-group suppression
+  (default 30). Tested on synthetic arrays only.
+- Docs: [architecture](../docs/architecture.md), [prediction contract](../docs/prediction_contract.md),
+  [privacy and safety](../docs/privacy_and_safety.md) (PWA review done), PENDING templates, a
+  [translation review sheet](../docs/translation_review_sheet.md), a [demo script](../docs/demo_script.md).
+- `requirements.txt` pinned to the `.venv` versions; Makefile works on Windows and Linux (the Makefile has
+  not itself been run).
+
+## Blockers (nothing below can be done by code alone)
+
+1. **No authorized individual-level NFHS-5 data.** District analytics, training, threshold, calibration,
+   explainability and fairness on real data are all blocked.
+2. **No approved target definition** ([target_definition.md](../docs/target_definition.md) is PENDING clinical review).
+3. **No trained or approved model**, so Triage / review and What-if stay BLOCKED and the app shows *Model unavailable*.
+4. **Translations unreviewed.** Hindi, Kannada, Telugu and Tamil need native-speaker review.
+5. **No physical-device test** of install, offline use or export/clear-all on a real browser.
+6. **Clinical safety, ethics and legal sign-off** are PENDING ([privacy_and_safety.md](../docs/privacy_and_safety.md)).
+
+## Known issues
+
+- Resolved 2026-10-21: the root `tmp*` folders came from an external Linux sandbox test run that could not delete files, not from the test suite; they were removed. `docs/project_master_guide.md` is now in the repo.
+- No 1280px layout test exists.
+- The PWA has no app lock; exports are unencrypted (see privacy findings).
+- `src/fairness.py` is not connected to any run artifact because training does not save per-case
+  predictions and group fields.
+
+## Next step
+
+Obtain authorized data and a clinically reviewed target; in parallel, run the manual checklist in
+[testing_and_release_checklist.md](../docs/testing_and_release_checklist.md) and get the translations reviewed.

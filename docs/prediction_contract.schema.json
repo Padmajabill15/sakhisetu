@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sakhisetu/prediction_contract/1.0",
+  "title": "SakhiSetu prediction contract",
+  "description": "Request and response between the PWA risk adapter (pwa/js/risk.js) and any future approved model. No approved model exists; the adapter returns status 'unavailable'.",
+  "type": "object",
+  "$defs": {
+    "inputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["weeksPregnant", "signs"],
+      "properties": {
+        "ageYears": { "type": ["integer", "null"], "minimum": 10, "maximum": 55 },
+        "weeksPregnant": { "type": ["integer", "null"], "minimum": 1, "maximum": 45 },
+        "systolic": { "type": ["integer", "null"], "minimum": 60, "maximum": 260 },
+        "diastolic": { "type": ["integer", "null"], "minimum": 30, "maximum": 160 },
+        "hb": { "type": ["number", "null"], "minimum": 3, "maximum": 20 },
+        "ancVisits": { "type": ["integer", "null"], "minimum": 0, "maximum": 12 },
+        "signs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "enum": ["bleeding", "headache", "convulsion", "abdominal", "fetal", "fever", "swelling"] }
+        }
+      }
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "inputs"],
+      "properties": {
+        "schemaVersion": { "const": "1.0" },
+        "inputs": { "$ref": "#/$defs/inputs" }
+      }
+    },
+    "response": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "status", "modelVersion", "output"],
+      "properties": {
+        "schemaVersion": { "const": "1.0" },
+        "status": { "enum": ["unavailable", "incomplete", "error", "ok"] },
+        "modelVersion": { "type": ["string", "null"], "minLength": 1 },
+        "output": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["riskScore"],
+          "properties": {
+            "riskScore": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        },
+        "missingInputs": { "type": "array", "items": { "type": "string" } },
+        "errorCode": { "type": "string" },
+        "message": { "type": "string" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "status": { "const": "ok" } } },
+          "then": {
+            "properties": { "modelVersion": { "type": "string" }, "output": { "type": "object" } }
+          },
+          "else": { "properties": { "output": { "type": "null" } } }
+        },
+        {
+          "if": { "properties": { "status": { "const": "incomplete" } } },
+          "then": { "required": ["missingInputs"], "properties": { "missingInputs": { "minItems": 1 } } }
+        },
+        {
+          "if": { "properties": { "status": { "const": "error" } } },
+          "then": { "required": ["errorCode"] }
+        }
+      ]
+    }
+  },
+  "oneOf": [
+    { "$ref": "#/$defs/request" },
+    { "$ref": "#/$defs/response" }
+  ]
+}

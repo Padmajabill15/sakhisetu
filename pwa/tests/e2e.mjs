@@ -1,0 +1,220 @@
+// Real-browser smoke test (Chrome or Edge, headless) driven over the DevTools protocol.
+// Covers: installability, service worker, language switching, validation, local persistence
+// and offline reload. Not part of `unittest discover`; run with:
+//   node pwa/tests/e2e.mjs            (set BROWSER=<path to chrome/msedge> to override)
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import http from "node:http";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const CANDIDATES = [
+  process.env.BROWSER,
+  "C:/Program Files/Google/Chrome/Application/chrome.exe",
+  "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser",
+].filter(Boolean);
+const browserPath = CANDIDATES.find((p) => existsSync(p));
+if (!browserPath) { console.log("SKIP: no Chrome/Edge found"); process.exit(0); }
+
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json",
+  ".webmanifest": "application/manifest+json", ".png": "image/png", ".svg": "image/svg+xml" };
+const server = http.createServer((req, res) => {
+  const rel = decodeURIComponent(new URL(req.url, "http://x").pathname).replace(/^\/+/, "") || "index.html";
+  const file = path.join(root, rel);
+  if (!file.startsWith(root) || !existsSync(file) || rel.startsWith("tests")) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { "content-type": TYPES[path.extname(file)] || "application/octet-stream", "cache-control": "no-store" });
+  res.end(readFileSync(file));
+});
+await new Promise((r) => server.listen(0, "127.0.0.1", r));
+const origin = `http://127.0.0.1:${server.address().port}`;
+
+const profile = mkdtempSync(path.join(os.tmpdir(), "sakhisetu-e2e-"));
+const browser = spawn(browserPath, [
+  "--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run",
+  "--disable-gpu", "--no-default-browser-check", "--window-size=390,844", "about:blank",
+], { stdio: ["ignore", "ignore", "pipe"] });
+
+const wsUrl = await new Promise((resolve, reject) => {
+  let buffer = "";
+  const timer = setTimeout(() => reject(new Error("browser did not start")), 20000);
+  browser.stderr.on("data", (d) => {
+    buffer += d;
+    const m = buffer.match(/DevTools listening on (ws:\/\/\S+)/);
+    if (m) { clearTimeout(timer); resolve(m[1]); }
+  });
+});
+
+// ---- minimal CDP client ----
+const ws = new WebSocket(wsUrl);
+await new Promise((r) => ws.addEventListener("open", r, { once: true }));
+let nextId = 1;
+const pending = new Map();
+ws.addEventListener("message", (e) => {
+  const msg = JSON.parse(e.data);
+  if (msg.id && pending.has(msg.id)) { pending.get(msg.id)(msg); pending.delete(msg.id); }
+});
+const send = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
+  const id = nextId++;
+  pending.set(id, (msg) => (msg.error ? reject(new Error(`${method}: ${msg.error.message}`)) : resolve(msg.result)));
+  ws.send(JSON.stringify({ id, method, params, sessionId }));
+});
+
+const { targetId } = await send("Target.createTarget", { url: "about:blank" });
+const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
+const cdp = (method, params) => send(method, params, sessionId);
+await cdp("Page.enable");
+await cdp("Runtime.enable");
+await cdp("Network.enable");
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function evaluate(expression) {
+  const r = await cdp("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+  if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+  return r.result.value;
+}
+async function waitFor(expression, label, timeout = 10000) {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) {
+    try { if (await evaluate(expression)) return; } catch { /* page navigating */ }
+    await sleep(100);
+  }
+  throw new Error(`timeout waiting for: ${label}`);
+}
+const text = (selector) => evaluate(`document.querySelector(${JSON.stringify(selector)})?.textContent ?? ""`);
+async function setValue(selector, value) {
+  await evaluate(`(() => { const el = document.querySelector(${JSON.stringify(selector)});
+    el.value = ${JSON.stringify(value)}; el.dispatchEvent(new Event("input", {bubbles: true})); })()`);
+}
+const submit = () => evaluate(`document.querySelector("form button[type=submit]").click()`);
+
+const results = [];
+async function step(name, fn) {
+  try { await fn(); results.push([name, true]); console.log(`PASS  ${name}`); }
+  catch (error) { results.push([name, false]); console.log(`FAIL  ${name}\n      ${error.message}`); }
+}
+
+try {
+  await cdp("Page.navigate", { url: `${origin}/index.html` });
+  await waitFor(`document.querySelector("#app h1")`, "home rendered");
+
+  await step("home shows model-unavailable banner and disclaimer in English", async () => {
+    assert.match(await text("#app .banner"), /does not predict risk/);
+    assert.match(await text("#app .disclaimer"), /not a diagnostic tool/);
+  });
+
+  await step("service worker registers, activates and precaches the shell", async () => {
+    await waitFor(`navigator.serviceWorker.ready.then(r => !!r.active)`, "sw active");
+    const cached = await evaluate(`caches.keys().then(async ks => { const c = await caches.open(ks[0]);
+      return (await c.keys()).map(r => new URL(r.url).pathname); })`);
+    for (const f of ["/index.html", "/js/app.js", "/locales/ta.json", "/css/styles.css"]) {
+      assert.ok(cached.includes(f), `${f} not cached`);
+    }
+  });
+
+  await step("manifest is linked and the page reports no installability errors", async () => {
+    const manifest = await evaluate(`fetch(document.querySelector('link[rel=manifest]').href).then(r => r.json())`);
+    assert.equal(manifest.display, "standalone");
+    const { installabilityErrors } = await cdp("Page.getInstallabilityErrors");
+    assert.deepEqual(installabilityErrors.map((e) => e.errorId), []);
+  });
+
+  await step("validation errors are shown and focus moves to the first invalid field", async () => {
+    await evaluate(`location.hash = "#/register"`);
+    await waitFor(`document.querySelector("#name")`, "register form");
+    await submit();
+    await waitFor(`document.querySelector("#name-error").textContent.length > 0`, "error shown");
+    assert.match(await text("#name-error"), /required/);
+    assert.equal(await evaluate(`document.querySelector("#name").getAttribute("aria-invalid")`), "true");
+    assert.equal(await evaluate(`document.activeElement.id`), "name");
+  });
+
+  await step("phone-width layout (360px) has no horizontal overflow on any screen", async () => {
+    await cdp("Emulation.setDeviceMetricsOverride", { width: 360, height: 740, deviceScaleFactor: 2, mobile: true });
+    for (const route of ["home", "register", "followup", "records"]) {
+      await evaluate(`location.hash = "#/${route}"`);
+      await sleep(400);
+      const overflow = await evaluate(`document.documentElement.scrollWidth - window.innerWidth`);
+      assert.ok(overflow <= 0, `${route}: overflows by ${overflow}px`);
+      if (process.env.SCREENSHOT_DIR) {
+        const { data } = await cdp("Page.captureScreenshot", { format: "png" });
+        writeFileSync(path.join(process.env.SCREENSHOT_DIR, `${route}.png`), Buffer.from(data, "base64"));
+      }
+    }
+    await evaluate(`location.hash = "#/register"`);
+  });
+
+  await step("language switching translates the UI and sets html lang", async () => {
+    for (const [code, re] of [["hi", /\u092E\u0939\u093F\u0932\u093E/], ["kn", /\u0CAE\u0CB9\u0CBF\u0CB3\u0CC6/],
+      ["te", /\u0C2E\u0C39\u0C3F\u0C33/], ["ta", /\u0BAA\u0BC6\u0BA3\u0BCD/]]) {
+      await evaluate(`(() => { const s = document.querySelector("#lang-select"); s.value = "${code}";
+        s.dispatchEvent(new Event("change")); })()`);
+      await waitFor(`document.documentElement.lang === "${code}"`, `lang ${code}`);
+      await waitFor(`/[^\\u0000-\\u007F]/.test(document.querySelector("#app h1").textContent)`, `h1 ${code}`);
+      assert.match(await text("#app h1"), re, code);
+    }
+    // Hindi chosen last for the persistence checks below.
+    await evaluate(`(() => { const s = document.querySelector("#lang-select"); s.value = "hi";
+      s.dispatchEvent(new Event("change")); })()`);
+    await waitFor(`document.documentElement.lang === "hi"`, "hi");
+  });
+
+  await step("register then follow-up then review: saved locally, model unavailable, no prediction", async () => {
+    await setValue("#name", "Test Woman");
+    await setValue("#age", "26");
+    await submit();
+    await waitFor(`location.hash.startsWith("#/followup/")`, "followup route");
+    await waitFor(`document.querySelector("#weeks")`, "followup form");
+    await setValue("#weeks", "28");
+    await setValue("#systolic", "150");
+    await setValue("#diastolic", "100");
+    await evaluate(`document.querySelector("#sign-headache").click()`);
+    await submit();
+    await waitFor(`location.hash.startsWith("#/review/")`, "review route");
+    await waitFor(`document.querySelector(".badge.unavailable")`, "review rendered");
+    const page = await text("#app");
+    assert.ok(page.includes("150/100"), "recorded BP shown");
+    assert.ok(!/\b(high|low) risk\b/i.test(page), "no risk label");
+    assert.equal(await evaluate(`!!document.querySelector(".banner.danger")`), true, "refer advice for danger sign");
+  });
+
+  await step("records list marks the record as saved on this device only (not synchronized)", async () => {
+    await evaluate(`location.hash = "#/records"`);
+    await waitFor(`document.querySelector(".card .badge.local")`, "records rendered").catch(async (e) => { throw new Error(e.message + " :: " + (await text("#app")).slice(0, 300)); });
+    assert.equal(await evaluate(`document.querySelectorAll(".badge.synced").length`), 0);
+    assert.match(await text("#app"), /Test Woman/);
+  });
+
+  await step("offline reload: app shell loads, language and records persist", async () => {
+    await cdp("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
+    await cdp("Page.reload");
+    await waitFor(`document.querySelector("#app h1")`, "offline render");
+    assert.equal(await evaluate(`document.documentElement.lang`), "hi");
+    await evaluate(`location.hash = "#/records"`);
+    await waitFor(`document.querySelector(".card .badge.local")`, "offline records");
+    assert.match(await text("#app"), /Test Woman/);
+    assert.equal(await evaluate(`navigator.onLine`), false);
+    // Offline status chip should say offline (Hindi).
+    await waitFor(`document.querySelector("#net-status").textContent.trim().length > 0`, "status chip");
+    await cdp("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+  });
+
+  await step("delete removes the record from this device", async () => {
+    await evaluate(`window.confirm = () => true`);
+    await evaluate(`document.querySelector(".btn.danger").click()`);
+    await waitFor(`!document.querySelector(".card .badge.local")`, "record deleted");
+  });
+} finally {
+  ws.close();
+  browser.kill();
+  server.close();
+  await sleep(500);
+  try { rmSync(profile, { recursive: true, force: true }); } catch { /* temp dir cleanup is best-effort */ }
+}
+
+const failed = results.filter(([, ok]) => !ok).length;
+console.log(`\n${results.length - failed}/${results.length} browser checks passed (${path.basename(browserPath)})`);
+process.exit(failed ? 1 : 0);

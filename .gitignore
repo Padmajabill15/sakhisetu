@@ -1,0 +1,83 @@
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Environment variables and credentials
+.env
+.env.*
+!.env.example
+.secrets/
+.netrc
+credentials/
+credentials.*
+secrets.*
+*.credentials
+*.token
+*.secret
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Raw and processed datasets (keep directory placeholders)
+data/raw/**
+data/processed/**
+!data/raw/**/
+!data/processed/**/
+!data/raw/.gitkeep
+!data/raw/**/.gitkeep
+!data/processed/.gitkeep
+!data/processed/**/.gitkeep
+
+# Private data and downloaded source files
+*.csv
+*.tsv
+*.dta
+*.sav
+*.sas7bdat
+*.xlsx
+*.xls
+*.parquet
+*.feather
+*.jsonl
+*.ndjson
+*.pdf
+*.sqlite
+*.sqlite3
+*.db
+*.duckdb
+*.duckdb.wal
+
+# Python cache and build output
+__pycache__/
+*.py[cod]
+*$py.class
+build/
+dist/
+*.egg-info/
+
+# Scratch directories left behind by test runs
+/tmp*/
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# Model artifacts and generated output
+models/
+artifacts/
+outputs/
+*.pkl
+*.pickle
+*.joblib
+*.h5
+*.onnx
+*.pt
+*.pth
+*.xgb
+*.cbm
+reports/figures/*
+!reports/figures/.gitkeep
+reports/eda/
+reports/analytics/
