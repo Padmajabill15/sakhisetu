@@ -191,6 +191,28 @@ try {
     assert.match(await text("#app"), /Test Woman/);
   });
 
+  await step("privacy: screen-lock note shown; export warns it is unencrypted and cancel saves nothing", async () => {
+    await evaluate(`location.hash = "#/records"`);
+    await waitFor(`document.querySelector("#export-btn")`, "export button");
+    assert.ok((await text("#device-lock-note")).trim().length > 0, "device-lock note missing");
+    // Count files the app tries to save, and capture the confirmation message.
+    await evaluate(`(() => { window.__blobs = 0; const orig = URL.createObjectURL.bind(URL);
+      URL.createObjectURL = (b) => { window.__blobs++; return orig(b); };
+      window.__asked = []; window.confirm = (m) => { window.__asked.push(m); return false; }; })()`);
+    await evaluate(`document.querySelector("#export-btn").click()`);
+    await sleep(200);
+    assert.equal(await evaluate(`window.__asked.length`), 1, "no confirmation before export");
+    assert.equal(await evaluate(`window.__blobs`), 0, "file created despite cancel");
+    // The message is the current language's warning text (the English source says "not encrypted").
+    const lang = await evaluate(`document.documentElement.lang`);
+    const locale = (code) => JSON.parse(readFileSync(path.join(root, "locales", `${code}.json`), "utf8"));
+    assert.equal(await evaluate(`window.__asked[0]`), locale(lang)["export.confirm"]);
+    assert.match(locale("en")["export.confirm"], /not encrypted/);
+    await evaluate(`window.confirm = (m) => { window.__asked.push(m); return true; }`);
+    await evaluate(`document.querySelector("#export-btn").click()`);
+    await waitFor(`window.__blobs === 1`, "export after confirm");
+  });
+
   // Routes to check for layout. The review route needs a saved follow-up, so it is resolved from
   // the records list (a record exists at this point).
   async function layoutRoutes() {

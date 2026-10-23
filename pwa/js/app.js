@@ -286,10 +286,11 @@ async function renderRecords() {
     h("h1", {}, t("records.title")),
     h("p", { class: "muted" }, t("sync.note")),
     storageNotice(),
+    h("p", { class: "muted", id: "device-lock-note" }, t("privacy.deviceLock")),
     cards.length ? cards : h("p", {}, t("records.empty")),
     h("div", { class: "btn-row" },
       backLink(),
-      h("button", { class: "btn small", type: "button", onclick: exportRecords }, t("btn.export")),
+      h("button", { class: "btn small", type: "button", id: "export-btn", onclick: exportRecords }, t("btn.export")),
       cards.length
         ? h("button", { class: "btn small danger", type: "button", onclick: clearAllRecords }, t("btn.clearAll"))
         : null),
@@ -298,6 +299,8 @@ async function renderRecords() {
 }
 
 async function exportRecords() {
+  // Accepted prototype limitation: the file is plain JSON, so warn before it leaves the app.
+  if (!confirm(t("export.confirm"))) return;
   try {
     const data = await store.exportAll();
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });

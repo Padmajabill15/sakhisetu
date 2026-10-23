@@ -69,10 +69,21 @@ The e2e run is in desktop Chrome with an emulated 360px width. It has not been r
   print BLOCKED when absent; saved without outputs. All code cells executed in order (Linux py3.10): every step
   printed BLOCKED, no errors. Not run inside Jupyter.
 
+## Step 5 (2026-10-23): privacy decision — option (a), accept and warn
+
+- Records screen shows a "no PIN — keep your screen lock on" note; export now asks for confirmation first, stating
+  the file is not encrypted and what it contains. New keys `export.confirm`, `privacy.deviceLock` in all 5 locales
+  (non-English drafted without native review; rows added to the translation review sheet). Service worker cache
+  bumped to v5. `docs/privacy_and_safety.md` findings 1 and 3 marked accepted for the prototype.
+- Results: e2e 13/13 (Linux Chromium; new privacy check, overflow check covers the new note in all languages);
+  JS unit 33/33; Python (Linux py3.10) 194 run, 1 known Windows-path failure, 1 skip.
+- Windows Chrome confirmed 12/12 for Step 2 on 2026-10-23; the 13th check is not yet run there.
+
 ## Known issues
 
 - Resolved 2026-10-21: the root `tmp*` folders came from an external Linux sandbox test run that could not delete files, not from the test suite; they were removed. `docs/project_master_guide.md` is now in the repo.
-- The PWA has no app lock; exports are unencrypted (see privacy findings).
+- The PWA has no app lock and exports are unencrypted: **accepted as prototype limitations** (Step 5); the app
+  now warns before export and shows a screen-lock note. Not suitable for real beneficiary data as is.
 
 ## Next step
 

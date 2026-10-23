@@ -102,6 +102,8 @@ Reviewer: ______________  Date: ____________
 | `confirm.clearAll` | Delete ALL women and follow-ups from this device? Export a copy first if you need one. This cannot be undone. | इस डिवाइस से सभी महिलाओं और फ़ॉलो-अप को हटाएँ? ज़रूरत हो तो पहले एक प्रति एक्सपोर्ट करें। इसे वापस नहीं किया जा सकता। |  |  |
 | `confirm.clearAll.again` | Are you sure? All records on this device will be permanently deleted. | क्या आप पक्का करते हैं? इस डिवाइस के सभी रिकॉर्ड हमेशा के लिए हट जाएँगे। |  |  |
 | `export.done` | Exported. Keep the file safe: it contains personal details. | एक्सपोर्ट हो गया। फ़ाइल सुरक्षित रखें: इसमें निजी जानकारी है। |  |  |
+| `export.confirm` | The export file is not encrypted and contains names, ages and visit details. Save it only on a device you control and delete it when no longer needed. Continue? | एक्सपोर्ट फ़ाइल एन्क्रिप्टेड नहीं है और इसमें नाम, उम्र और विज़िट का विवरण है। इसे केवल अपने नियंत्रण वाले डिवाइस पर सहेजें और ज़रूरत न रहने पर हटा दें। जारी रखें? |  | NEW 2026-10-23, drafted without native review |
+| `privacy.deviceLock` | This app has no PIN or password. Keep your phone's screen lock on and do not share the phone while records are saved. | इस ऐप में कोई पिन या पासवर्ड नहीं है। फ़ोन का स्क्रीन लॉक चालू रखें और रिकॉर्ड सहेजे रहने तक फ़ोन किसी से साझा न करें। |  | NEW 2026-10-23, drafted without native review |
 | `cleared` | All records cleared. | सभी रिकॉर्ड हटा दिए गए। |  |  |
 
 ## Kannada (ಕನ್ನಡ)
@@ -195,6 +197,8 @@ Reviewer: ______________  Date: ____________
 | `confirm.clearAll` | Delete ALL women and follow-ups from this device? Export a copy first if you need one. This cannot be undone. | ಈ ಸಾಧನದಿಂದ ಎಲ್ಲಾ ಮಹಿಳೆಯರು ಮತ್ತು ಅನುಸರಣೆಗಳನ್ನು ಅಳಿಸಬೇಕೆ? ಬೇಕಿದ್ದರೆ ಮೊದಲು ಪ್ರತಿಯನ್ನು ಎಕ್ಸ್‌ಪೋರ್ಟ್ ಮಾಡಿ. ಇದನ್ನು ಹಿಂತಿರುಗಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ. |  |  |
 | `confirm.clearAll.again` | Are you sure? All records on this device will be permanently deleted. | ಖಚಿತವೇ? ಈ ಸಾಧನದ ಎಲ್ಲಾ ದಾಖಲೆಗಳು ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲ್ಪಡುತ್ತವೆ. |  |  |
 | `export.done` | Exported. Keep the file safe: it contains personal details. | ಎಕ್ಸ್‌ಪೋರ್ಟ್ ಆಯಿತು. ಫೈಲ್ ಅನ್ನು ಸುರಕ್ಷಿತವಾಗಿಡಿ: ಇದರಲ್ಲಿ ವೈಯಕ್ತಿಕ ವಿವರಗಳಿವೆ. |  |  |
+| `export.confirm` | The export file is not encrypted and contains names, ages and visit details. Save it only on a device you control and delete it when no longer needed. Continue? | ಎಕ್ಸ್‌ಪೋರ್ಟ್ ಫೈಲ್ ಎನ್‌ಕ್ರಿಪ್ಟ್ ಆಗಿಲ್ಲ ಮತ್ತು ಇದರಲ್ಲಿ ಹೆಸರು, ವಯಸ್ಸು ಮತ್ತು ಭೇಟಿಯ ವಿವರಗಳಿವೆ. ನಿಮ್ಮ ನಿಯಂತ್ರಣದಲ್ಲಿರುವ ಸಾಧನದಲ್ಲಿ ಮಾತ್ರ ಉಳಿಸಿ ಮತ್ತು ಅಗತ್ಯವಿಲ್ಲದಾಗ ಅಳಿಸಿ. ಮುಂದುವರಿಸಬೇಕೆ? |  | NEW 2026-10-23, drafted without native review |
+| `privacy.deviceLock` | This app has no PIN or password. Keep your phone's screen lock on and do not share the phone while records are saved. | ಈ ಆ್ಯಪ್‌ನಲ್ಲಿ ಪಿನ್ ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್ ಇಲ್ಲ. ಫೋನ್‌ನ ಸ್ಕ್ರೀನ್ ಲಾಕ್ ಆನ್ ಇಡಿ ಮತ್ತು ದಾಖಲೆಗಳು ಉಳಿದಿರುವಾಗ ಫೋನ್ ಅನ್ನು ಬೇರೆಯವರೊಂದಿಗೆ ಹಂಚಿಕೊಳ್ಳಬೇಡಿ. |  | NEW 2026-10-23, drafted without native review |
 | `cleared` | All records cleared. | ಎಲ್ಲಾ ದಾಖಲೆಗಳನ್ನು ಅಳಿಸಲಾಗಿದೆ. |  |  |
 
 ## Telugu (తెలుగు)
@@ -288,6 +292,8 @@ Reviewer: ______________  Date: ____________
 | `confirm.clearAll` | Delete ALL women and follow-ups from this device? Export a copy first if you need one. This cannot be undone. | ఈ పరికరం నుండి అందరు మహిళలను మరియు ఫాలో-అప్‌లను తొలగించాలా? అవసరమైతే ముందుగా ఒక కాపీని ఎగుమతి చేయండి. దీన్ని వెనక్కి తీసుకోలేరు. |  |  |
 | `confirm.clearAll.again` | Are you sure? All records on this device will be permanently deleted. | ఖచ్చితమేనా? ఈ పరికరంలోని అన్ని రికార్డులు శాశ్వతంగా తొలగించబడతాయి. |  |  |
 | `export.done` | Exported. Keep the file safe: it contains personal details. | ఎగుమతి అయింది. ఫైల్‌ను భద్రంగా ఉంచండి: అందులో వ్యక్తిగత వివరాలు ఉన్నాయి. |  |  |
+| `export.confirm` | The export file is not encrypted and contains names, ages and visit details. Save it only on a device you control and delete it when no longer needed. Continue? | ఎగుమతి ఫైల్ ఎన్‌క్రిప్ట్ చేయబడలేదు, అందులో పేర్లు, వయస్సు మరియు సందర్శన వివరాలు ఉన్నాయి. మీ నియంత్రణలో ఉన్న పరికరంలో మాత్రమే సేవ్ చేయండి, అవసరం లేనప్పుడు తొలగించండి. కొనసాగించాలా? |  | NEW 2026-10-23, drafted without native review |
+| `privacy.deviceLock` | This app has no PIN or password. Keep your phone's screen lock on and do not share the phone while records are saved. | ఈ యాప్‌కు పిన్ లేదా పాస్‌వర్డ్ లేదు. ఫోన్ స్క్రీన్ లాక్ ఆన్‌లో ఉంచండి, రికార్డులు సేవ్ అయి ఉన్నప్పుడు ఫోన్‌ను ఇతరులతో పంచుకోకండి. |  | NEW 2026-10-23, drafted without native review |
 | `cleared` | All records cleared. | అన్ని రికార్డులు తొలగించబడ్డాయి. |  |  |
 
 ## Tamil (தமிழ்)
@@ -381,5 +387,7 @@ Reviewer: ______________  Date: ____________
 | `confirm.clearAll` | Delete ALL women and follow-ups from this device? Export a copy first if you need one. This cannot be undone. | இந்தச் சாதனத்திலிருந்து அனைத்துப் பெண்களையும் தொடர் கவனிப்புகளையும் நீக்கவா? தேவைப்பட்டால் முதலில் ஒரு நகலை ஏற்றுமதி செய்யவும். இதைத் திரும்பப் பெற முடியாது. |  |  |
 | `confirm.clearAll.again` | Are you sure? All records on this device will be permanently deleted. | உறுதியா? இந்தச் சாதனத்திலுள்ள அனைத்துப் பதிவுகளும் நிரந்தரமாக நீக்கப்படும். |  |  |
 | `export.done` | Exported. Keep the file safe: it contains personal details. | ஏற்றுமதி ஆனது. கோப்பைப் பாதுகாப்பாக வைக்கவும்: அதில் தனிப்பட்ட விவரங்கள் உள்ளன. |  |  |
+| `export.confirm` | The export file is not encrypted and contains names, ages and visit details. Save it only on a device you control and delete it when no longer needed. Continue? | ஏற்றுமதி கோப்பு குறியாக்கம் செய்யப்படவில்லை; அதில் பெயர், வயது மற்றும் வருகை விவரங்கள் உள்ளன. உங்கள் கட்டுப்பாட்டில் உள்ள சாதனத்தில் மட்டும் சேமித்து, தேவையில்லாதபோது நீக்கவும். தொடரவா? |  | NEW 2026-10-23, drafted without native review |
+| `privacy.deviceLock` | This app has no PIN or password. Keep your phone's screen lock on and do not share the phone while records are saved. | இந்த செயலியில் PIN அல்லது கடவுச்சொல் இல்லை. தொலைபேசியின் திரைப் பூட்டை இயக்கத்தில் வைத்திருங்கள்; பதிவுகள் சேமிக்கப்பட்டிருக்கும்போது தொலைபேசியைப் பிறருடன் பகிர வேண்டாம். |  | NEW 2026-10-23, drafted without native review |
 | `cleared` | All records cleared. | அனைத்துப் பதிவுகளும் நீக்கப்பட்டன. |  |  |
 

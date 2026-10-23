@@ -45,9 +45,14 @@ browser e2e checks the English wording only.
 
 ### Findings and gaps
 
-1. **No app lock.** Anyone holding an unlocked phone can open the records. Needs a guidance note or a PIN decision.
+1. **No app lock.** Anyone holding an unlocked phone can open the records. **Accepted for the research prototype
+   (2026-10-23):** the Saved records screen tells the worker the app has no PIN and to keep the phone's screen lock on.
+   An app PIN is out of scope until a real deployment decision.
 2. **Name is free text.** The hint asks for a nickname, but nothing prevents a full name or other identifying detail.
-3. **Exports are plain, unencrypted JSON** containing names and ages. The user is told to keep the file safe; handling rules are PENDING below.
+3. **Exports are plain, unencrypted JSON** containing names and ages. **Accepted for the research prototype
+   (2026-10-23):** before any export the app asks for confirmation, stating the file is not encrypted, what it
+   contains, and to keep it only on a device the worker controls and delete it when no longer needed. Encrypted
+   export is out of scope for the prototype; handling rules for real use remain PENDING below.
 4. **Browser storage can be lost** (cleared data, uninstall, low space). The app says so and offers export; there is no backup.
 5. **No consent flow or privacy notice** beyond the on-screen privacy line.
 6. The native `confirm()` dialogs take the browser's button language; only our message text is translated.
@@ -60,8 +65,8 @@ browser e2e checks the English wording only.
 | Data protection obligations (e.g. DPDP Act 2023) and legal basis | PENDING |
 | Ethics / institutional approval reference | PENDING |
 | Consent wording for ASHA workers and beneficiaries | PENDING |
-| Device loss, shared phones, screen-lock guidance (finding 1) | PENDING |
-| Rules for exported files: where kept, who may hold them, deletion (finding 3) | PENDING |
+| Device loss, shared phones, screen-lock guidance (finding 1) | In-app note added (prototype); deployment policy PENDING |
+| Rules for exported files: where kept, who may hold them, deletion (finding 3) | Pre-export warning added (prototype); deployment rules PENDING |
 | Hazard analysis (false reassurance, missed danger sign, wrong-language text) | PENDING |
 | Escalation path when a danger sign is recorded | PENDING (local guidance applies) |
 | Incident and error reporting contact | PENDING |

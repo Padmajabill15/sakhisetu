@@ -84,5 +84,7 @@
   "confirm.clearAll": "Delete ALL women and follow-ups from this device? Export a copy first if you need one. This cannot be undone.",
   "confirm.clearAll.again": "Are you sure? All records on this device will be permanently deleted.",
   "export.done": "Exported. Keep the file safe: it contains personal details.",
+  "export.confirm": "The export file is not encrypted and contains names, ages and visit details. Save it only on a device you control and delete it when no longer needed. Continue?",
+  "privacy.deviceLock": "This app has no PIN or password. Keep your phone's screen lock on and do not share the phone while records are saved.",
   "cleared": "All records cleared."
 }
