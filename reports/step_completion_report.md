@@ -61,6 +61,14 @@ The e2e run is in desktop Chrome with an emulated 360px width. It has not been r
   Windows-path assertion in test_acquire_data), 1 skip. Not yet re-run in the Windows `.venv`.
 - No real fairness result exists: no authorized data, approved target or trained model.
 
+## Step 4 (2026-10-23): data dictionary and notebooks
+
+- `docs/data_dictionary.md`: verification levels; **0 variables verified** against an NFHS-5 file; the 19 candidates
+  from `reports/variable_mapping.md` listed as UNVERIFIED (DHSG4 definition only) with the open check for each.
+- `notebooks/01_eda_nfhs.ipynb`, `02_modeling.ipynb`, `03_fairness.ipynb`: call `src/` only, check prerequisites,
+  print BLOCKED when absent; saved without outputs. All code cells executed in order (Linux py3.10): every step
+  printed BLOCKED, no errors. Not run inside Jupyter.
+
 ## Known issues
 
 - Resolved 2026-10-21: the root `tmp*` folders came from an external Linux sandbox test run that could not delete files, not from the test suite; they were removed. `docs/project_master_guide.md` is now in the repo.
