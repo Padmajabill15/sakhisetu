@@ -35,7 +35,10 @@ const origin = `http://127.0.0.1:${server.address().port}`;
 const profile = mkdtempSync(path.join(os.tmpdir(), "sakhisetu-e2e-"));
 const browser = spawn(browserPath, [
   "--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run",
-  "--disable-gpu", "--no-default-browser-check", "--window-size=390,844", "about:blank",
+  "--disable-gpu", "--no-default-browser-check", "--window-size=390,844",
+  // Optional extra flags, e.g. BROWSER_ARGS=--no-sandbox when running as root in a Linux container.
+  ...(process.env.BROWSER_ARGS ? process.env.BROWSER_ARGS.split(/\s+/).filter(Boolean) : []),
+  "about:blank",
 ], { stdio: ["ignore", "ignore", "pipe"] });
 
 const wsUrl = await new Promise((resolve, reject) => {
@@ -186,6 +189,82 @@ try {
     await waitFor(`document.querySelector(".card .badge.local")`, "records rendered").catch(async (e) => { throw new Error(e.message + " :: " + (await text("#app")).slice(0, 300)); });
     assert.equal(await evaluate(`document.querySelectorAll(".badge.synced").length`), 0);
     assert.match(await text("#app"), /Test Woman/);
+  });
+
+  // Routes to check for layout. The review route needs a saved follow-up, so it is resolved from
+  // the records list (a record exists at this point).
+  async function layoutRoutes() {
+    await evaluate(`location.hash = "#/records"`);
+    await waitFor(`document.querySelector('a[href^="#/review/"]')`, "review link");
+    const review = await evaluate(`document.querySelector('a[href^="#/review/"]').getAttribute("href")`);
+    return ["#/home", "#/register", "#/followup", "#/records", review];
+  }
+  // Visible elements that stick out of the viewport horizontally or clip their own text.
+  const OVERFLOW_PROBE = `(() => {
+    const w = window.innerWidth, bad = [];
+    for (const el of document.body.querySelectorAll("*")) {
+      if (el.closest(".skip-link, .visually-hidden, [hidden], noscript, script, option")) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      const clipsText = getComputedStyle(el).overflowX !== "visible" && el.scrollWidth > el.clientWidth + 1;
+      if (r.right > w + 1 || r.left < -1 || clipsText) {
+        bad.push(el.tagName.toLowerCase() + (el.id ? "#" + el.id : "") + (el.className ? "." + String(el.className).split(" ")[0] : "")
+          + " [" + Math.round(r.left) + "," + Math.round(r.right) + "] " + (el.textContent || "").trim().slice(0, 40));
+      }
+    }
+    return bad.slice(0, 5);
+  })()`;
+
+  await step("laptop layout (1280px): no overflow, top bar visible, content centred, forms usable", async () => {
+    await cdp("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+    for (const route of await layoutRoutes()) {
+      await evaluate(`location.hash = ${JSON.stringify(route)}`);
+      await sleep(400);
+      const overflow = await evaluate(`document.documentElement.scrollWidth - window.innerWidth`);
+      assert.ok(overflow <= 0, `${route}: overflows by ${overflow}px`);
+      const layout = await evaluate(`(() => {
+        const box = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left, r.right, r.width]; };
+        return { w: document.documentElement.clientWidth, main: box("#app"), brand: box("#brand"), lang: box("#lang-select") };
+      })()`);
+      for (const k of ["brand", "lang"]) {
+        assert.ok(layout[k][2] > 0 && layout[k][1] <= layout.w, `${route}: top bar ${k} not visible`);
+      }
+      const [left, right, width] = layout.main;
+      assert.ok(width >= 320 && width <= layout.w, `${route}: content width ${width}px`);
+      assert.ok(Math.abs(left - (layout.w - right)) <= 2, `${route}: content not centred (${left} vs ${layout.w - right})`);
+      if (process.env.SCREENSHOT_DIR) {
+        const { data } = await cdp("Page.captureScreenshot", { format: "png" });
+        writeFileSync(path.join(process.env.SCREENSHOT_DIR, `laptop-${route.split("/")[1]}.png`), Buffer.from(data, "base64"));
+      }
+    }
+    await evaluate(`location.hash = "#/register"`);
+    await waitFor(`document.querySelector("#name")`, "register form");
+    const input = await evaluate(`(() => { const r = document.querySelector("#name").getBoundingClientRect(),
+      m = document.querySelector("#app").getBoundingClientRect(); return [r.width, r.left >= m.left - 1 && r.right <= m.right + 1]; })()`);
+    assert.ok(input[0] >= 200 && input[1], `name field width ${input[0]}px or outside content`);
+  });
+
+  await step("long translations (360px): no element overflows or clips in any language, incl. error messages", async () => {
+    await cdp("Emulation.setDeviceMetricsOverride", { width: 360, height: 740, deviceScaleFactor: 2, mobile: true });
+    const routes = await layoutRoutes();
+    for (const code of ["en", "hi", "kn", "te", "ta"]) {
+      await evaluate(`(() => { const s = document.querySelector("#lang-select"); s.value = "${code}";
+        s.dispatchEvent(new Event("change")); })()`);
+      await waitFor(`document.documentElement.lang === "${code}"`, `lang ${code}`);
+      for (const route of routes) {
+        await evaluate(`location.hash = ${JSON.stringify(route)}`);
+        await sleep(300);
+        if (route === "#/register") { await submit(); await sleep(200); } // render validation messages too
+        const overflow = await evaluate(`document.documentElement.scrollWidth - window.innerWidth`);
+        assert.ok(overflow <= 0, `${code} ${route}: page overflows by ${overflow}px`);
+        const bad = await evaluate(OVERFLOW_PROBE);
+        assert.deepEqual(bad, [], `${code} ${route}: ${bad.join(" | ")}`);
+      }
+    }
+    // Restore Hindi for the persistence checks below.
+    await evaluate(`(() => { const s = document.querySelector("#lang-select"); s.value = "hi";
+      s.dispatchEvent(new Event("change")); })()`);
+    await waitFor(`document.documentElement.lang === "hi"`, "hi");
   });
 
   await step("offline reload: app shell loads, language and records persist", async () => {

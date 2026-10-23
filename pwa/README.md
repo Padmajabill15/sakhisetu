@@ -67,9 +67,12 @@ python -m unittest discover -s tests -v          # includes tests/test_pwa.py (s
 set SAKHISETU_PWA_E2E=1                           # also run the real-browser test (needs Chrome or Edge)
 node --test pwa/tests/unit.test.mjs               # JavaScript unit tests only
 node pwa/tests/e2e.mjs                            # browser test only; BROWSER=<path> to choose a browser
+                                                  # BROWSER_ARGS=--no-sandbox if running as root in Linux
 ```
 
 The browser test covers: installability (no DevTools installability errors), service worker
-precaching, validation messages, 360px layout without horizontal scroll, switching between all five
+precaching, validation messages, 360px layout without horizontal scroll, 1280px laptop layout (no overflow,
+visible top bar, centred content, usable form fields), no element overflowing or clipping at 360px in any of the
+five languages on any screen (including validation messages), switching between all five
 languages, saving a woman and a follow-up, the model-unavailable review, offline reload with
 records and language persisting, and deletion. It has not been run on a physical Android device.

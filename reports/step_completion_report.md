@@ -12,6 +12,12 @@ model or validated metric exists.
 | `SAKHISETU_PWA_E2E=1 node pwa/tests/e2e.mjs` (Chrome) | 10/10 browser checks passed |
 | `git add -n .` filtered for data/PDF/model/database/`.venv`/`tmp` paths | no matches |
 
+Update 2026-10-23 (Step 2): e2e extended with a 1280px laptop-layout check and an all-languages overflow/clipping
+check at 360px; `BROWSER=/opt/pw-browsers/chromium BROWSER_ARGS=--no-sandbox node pwa/tests/e2e.mjs` in a Linux
+Chromium container: 12/12 browser checks passed. JS unit tests on the project machine: 33/33 pass. Not yet re-run in
+Windows Chrome. The overflow check covers strings shown on home, register (incl. errors), follow-up, records and
+review screens, not every locale key.
+
 The e2e run is in desktop Chrome with an emulated 360px width. It has not been run on a physical Android device.
 
 ## Delivered since the last report
@@ -45,7 +51,6 @@ The e2e run is in desktop Chrome with an emulated 360px width. It has not been r
 ## Known issues
 
 - Resolved 2026-10-21: the root `tmp*` folders came from an external Linux sandbox test run that could not delete files, not from the test suite; they were removed. `docs/project_master_guide.md` is now in the repo.
-- No 1280px layout test exists.
 - The PWA has no app lock; exports are unencrypted (see privacy findings).
 - `src/fairness.py` is not connected to any run artifact because training does not save per-case
   predictions and group fields.
