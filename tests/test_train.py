@@ -45,6 +45,8 @@ class TrainTests(unittest.TestCase):
                         "age_demo": float(18 + (index % 23)),
                         "education_demo": None if index % 17 == 0 else str(index % 3),
                         "post_outcome_demo": 1000 + index,
+                        # Synthetic audit-only field for the fairness wiring tests.
+                        "residence_demo": "urban" if within_group % 3 == 0 else "rural",
                     }
                 )
         # Include some unknown labels; training must exclude and report them, not recode them.

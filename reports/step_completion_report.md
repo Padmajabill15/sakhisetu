@@ -48,12 +48,23 @@ The e2e run is in desktop Chrome with an emulated 360px width. It has not been r
 5. **No physical-device test** of install, offline use or export/clear-all on a real browser.
 6. **Clinical safety, ethics and legal sign-off** are PENDING ([privacy_and_safety.md](../docs/privacy_and_safety.md)).
 
+## Step 3 (2026-10-23): fairness wired to training runs
+
+- `src/train.py`: optional `audit_group_columns` in the approval manifest (refused if they are the target or a
+  predictor); each run saves `test_predictions.csv` (test position, true label, score, thresholded prediction,
+  audit fields; no survey identifiers) with its SHA-256 in `evaluation.json`. Output stays in ignored run folders.
+- `src/run_fairness.py` (`python -m src.run_fairness models/<run_id>`): verifies checksum, row count and threshold
+  agreement, then writes `fairness_report.json`. Synthetic runs need `--allow-synthetic` and are stamped SYNTHETIC.
+- Dashboard Fairness page shows a report only if it is a real audit tied to the same model and prediction
+  checksums; otherwise it stays BLOCKED.
+- Tests: `tests/test_run_fairness.py` (8 tests, synthetic only). Linux py3.10 cross-check: 194 run, 1 fail (known
+  Windows-path assertion in test_acquire_data), 1 skip. Not yet re-run in the Windows `.venv`.
+- No real fairness result exists: no authorized data, approved target or trained model.
+
 ## Known issues
 
 - Resolved 2026-10-21: the root `tmp*` folders came from an external Linux sandbox test run that could not delete files, not from the test suite; they were removed. `docs/project_master_guide.md` is now in the repo.
 - The PWA has no app lock; exports are unencrypted (see privacy findings).
-- `src/fairness.py` is not connected to any run artifact because training does not save per-case
-  predictions and group fields.
 
 ## Next step
 

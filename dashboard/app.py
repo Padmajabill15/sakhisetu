@@ -148,6 +148,12 @@ def _find_latest_calibration_provenance(run_dir: Path | None) -> dict | None:
 evaluation, run_dir = _find_latest_real_evaluation()
 threshold_prov = _find_latest_threshold_provenance(run_dir)
 calibration_prov = _find_latest_calibration_provenance(run_dir)
+try:
+    from src.run_fairness import load_verified_fairness_report
+except ImportError:  # dashboard started outside the project root
+    load_verified_fairness_report = None
+# Only a real audit tied to this exact run (same model and prediction checksums) is ever shown.
+fairness_report = load_verified_fairness_report(run_dir, evaluation) if load_verified_fairness_report else None
 
 BLOCKED_MSG = (
     "Threshold tuning and calibration are awaiting authorized NFHS-5 data "
@@ -217,11 +223,64 @@ def _render_blocked_page(name: str) -> None:
                 f"arrays only). Groups with fewer than {DEFAULT_MIN_GROUP_SIZE} women are suppressed "
                 "by default. It produces no output until a verified run supplies its inputs."
             )
+        if evaluation is not None:
+            st.info(
+                "A verified model run exists but has no valid fairness report. Run "
+                "`python -m src.run_fairness models/<run_id>` (the run must have saved test "
+                "predictions with approved audit group columns).",
+                icon="ℹ️",
+            )
+        return
     if evaluation is not None:
         st.info(
             "A verified model run exists, but this page has not been implemented for it yet.",
             icon="ℹ️",
         )
+
+
+def _fmt_rate(value) -> str:
+    return "—" if value is None else f"{value:.3f}"
+
+
+def _fmt_ci(ci) -> str:
+    return "—" if not ci else f"{ci[0]:.3f}–{ci[1]:.3f}"
+
+
+def _render_fairness_report(report: dict) -> None:
+    st.title("Fairness")
+    st.markdown(
+        "**Research audit on the held-out test partition — not a certification that the model is fair.**"
+    )
+    st.markdown(
+        f"Run `{report['run_directory']}` · model `{report.get('selected_model')}` · "
+        f"validation-selected threshold {report['threshold']:.3f} · "
+        f"test records {report['overall']['n']} (positives {report['overall']['positives']})"
+    )
+    for column, result in report["results"].items():
+        st.subheader(f"By {column}")
+        rows = []
+        for group, r in result["groups"].items():
+            rows.append({
+                "group": group,
+                "n": r["n"],
+                "positives": "suppressed" if r["suppressed"] else r["positives"],
+                "recall / TPR": _fmt_rate(r["tpr"]), "TPR CI": _fmt_ci(r["ci"]["tpr"]),
+                "FPR": _fmt_rate(r["fpr"]), "FPR CI": _fmt_ci(r["ci"]["fpr"]),
+                "precision": _fmt_rate(r["precision"]),
+                "selection rate": _fmt_rate(r["selection_rate"]),
+            })
+        st.dataframe(rows, hide_index=True)
+        gaps = ", ".join(f"{k} {_fmt_rate(v)}" for k, v in result["absolute_gaps"].items())
+        st.markdown(f"Absolute gaps between unsuppressed groups: {gaps}")
+        if result["suppressed_groups"]:
+            st.caption(
+                f"Suppressed (fewer than {result['min_group_size']} records): "
+                + ", ".join(result["suppressed_groups"])
+            )
+        st.caption(result["caveat"])
+    st.markdown("### Limitations")
+    for item in report.get("limitations", []):
+        st.markdown(f"- {item}")
 
 
 # ---------------------------------------------------------------------------
@@ -286,6 +345,9 @@ if page == "Overview":
     )
 
 # ---------------------------------------------------------------------------
+
+elif page == "Fairness" and fairness_report is not None:
+    _render_fairness_report(fairness_report)
 
 elif page in BLOCKED_PAGES:
     _render_blocked_page(page)

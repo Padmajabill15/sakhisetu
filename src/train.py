@@ -59,6 +59,9 @@ class TrainingPlan:
     # Optional recall target (e.g. 0.70, provisional). When set, the threshold is the
     # highest-precision one reaching this validation recall; otherwise F2 is maximized.
     min_recall_target: float | None = None
+    # Optional approved audit-only group fields (e.g. urban/rural, wealth quintile). They are saved
+    # with the test predictions for the fairness audit (src/run_fairness.py) and never used as predictors.
+    audit_group_columns: tuple[str, ...] = ()
 
 
 def load_training_plan(path: str | Path) -> TrainingPlan:
@@ -71,6 +74,10 @@ def load_training_plan(path: str | Path) -> TrainingPlan:
     try:
         raw = json.loads(plan_path.read_text(encoding="utf-8"))
         features = tuple(FeatureSpec(**item) for item in raw.pop("features"))
+        if "audit_group_columns" in raw:
+            if not isinstance(raw["audit_group_columns"], list):
+                raise TypeError("audit_group_columns must be a list of column names")
+            raw["audit_group_columns"] = tuple(raw["audit_group_columns"])
         plan = TrainingPlan(features=features, **raw)
     except (OSError, json.JSONDecodeError, KeyError, TypeError, ValueError) as error:
         raise TrainingBlocked(f"Invalid training approval manifest: {error}") from error
@@ -112,6 +119,13 @@ def _validate_plan(plan: TrainingPlan) -> None:
     feature_names = {feature.source_column for feature in plan.features}
     if plan.target_column in feature_names or plan.group_column in feature_names:
         raise TrainingBlocked("Target and geographic split group must not be included as predictors.")
+    audit = tuple(plan.audit_group_columns)
+    if any(not isinstance(column, str) or not column.strip() for column in audit) or len(set(audit)) != len(audit):
+        raise TrainingBlocked("audit_group_columns must be distinct, non-blank column names.")
+    if plan.target_column in audit:
+        raise TrainingBlocked("The target must not be an audit group column.")
+    if feature_names & set(audit):
+        raise TrainingBlocked("Audit group columns are for the fairness audit only and must not be predictors.")
     if any(feature.provenance_status != "verified" for feature in plan.features):
         if not plan.allow_synthetic_test:
             raise TrainingBlocked("Unverified or synthetic feature definitions are not allowed for real training.")
@@ -341,7 +355,7 @@ def train_baselines(
         raise TrainingBlocked("Real-data training requires clinical label review.")
 
     columns = list(dict.fromkeys(
-        [plan.target_column, plan.group_column, *(spec.source_column for spec in plan.features)]
+        [plan.target_column, plan.group_column, *plan.audit_group_columns, *(spec.source_column for spec in plan.features)]
     ))
     try:
         verified = load_verified_cleaned_data(
@@ -360,6 +374,9 @@ def train_baselines(
     frame = verified.frame
     if plan.target_column not in frame or plan.group_column not in frame:
         raise TrainingBlocked("Approved target or geographic group column is missing.")
+    missing_audit = [column for column in plan.audit_group_columns if column not in frame]
+    if missing_audit:
+        raise TrainingBlocked(f"Approved audit group columns are missing: {', '.join(missing_audit)}")
     y_all = _label_target(frame[plan.target_column], plan)
     known = y_all.notna()
     excluded_unknown_labels = int((~known).sum())
@@ -511,6 +528,24 @@ def train_baselines(
     model_path = run_directory / f"{selected_name}.joblib"
     joblib.dump(model, model_path)
 
+    # Per-record test predictions for the fairness audit. Positions only (no survey identifiers);
+    # audit fields are sensitive and stay in the ignored local run folder.
+    predictions_path = run_directory / "test_predictions.csv"
+    test_rows = labelled_frame.iloc[test_indices]
+    predictions_frame = pd.DataFrame(
+        {
+            "test_position": np.arange(len(test_indices)),
+            "y_true": np.asarray(y_test, dtype=int),
+            "score": np.asarray(test_probabilities, dtype=float),
+            "prediction": (np.asarray(test_probabilities) >= selected_threshold).astype(int),
+        }
+    )
+    for column in plan.audit_group_columns:
+        predictions_frame[f"audit__{column}"] = [
+            "(missing)" if pd.isna(value) else str(value) for value in test_rows[column]
+        ]
+    predictions_frame.to_csv(predictions_path, index=False)
+
     report = {
         "status": "synthetic_software_test" if data_origin == "synthetic_test_fixture" else "completed_verified_training",
         "data_origin": data_origin,
@@ -549,6 +584,14 @@ def train_baselines(
         },
         "artifact_path": str(model_path.relative_to(destination_root)),
         "artifact_sha256": hashlib.sha256(model_path.read_bytes()).hexdigest(),
+        "test_predictions": {
+            "file": predictions_path.name,
+            "sha256": hashlib.sha256(predictions_path.read_bytes()).hexdigest(),
+            "rows": int(len(predictions_frame)),
+            "audit_group_columns": list(plan.audit_group_columns),
+            "contents": "test-partition position, true label, model score, thresholded prediction and audit-only group fields; no survey identifiers",
+            "sensitivity": "per-record audit attributes; keep in the ignored local run folder and do not share",
+        },
         "training_timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "software_versions": {
             "python": sys.version.split()[0],
