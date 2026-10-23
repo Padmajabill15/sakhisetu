@@ -77,7 +77,7 @@ The e2e run is in desktop Chrome with an emulated 360px width. It has not been r
   bumped to v5. `docs/privacy_and_safety.md` findings 1 and 3 marked accepted for the prototype.
 - Results: e2e 13/13 (Linux Chromium; new privacy check, overflow check covers the new note in all languages);
   JS unit 33/33; Python (Linux py3.10) 194 run, 1 known Windows-path failure, 1 skip.
-- Windows Chrome confirmed 12/12 for Step 2 on 2026-10-23; the 13th check is not yet run there.
+- Windows Chrome (project machine, 2026-10-23): 12/12 after Step 2, then 13/13 after Step 5.
 
 ## Known issues
 
