@@ -78,6 +78,7 @@ The e2e run is in desktop Chrome with an emulated 360px width. It has not been r
 - Results: e2e 13/13 (Linux Chromium; new privacy check, overflow check covers the new note in all languages);
   JS unit 33/33; Python (Linux py3.10) 194 run, 1 known Windows-path failure, 1 skip.
 - Windows Chrome (project machine, 2026-10-23): 12/12 after Step 2, then 13/13 after Step 5.
+- Windows `.venv` (project machine, 2026-10-23, after Step 5): `python -m unittest discover -s tests` ran 194 tests, OK.
 
 ## Known issues
 
