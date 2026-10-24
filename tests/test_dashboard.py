@@ -14,6 +14,16 @@ MESSAGE = "Threshold tuning and calibration are awaiting authorized NFHS-5 data 
 
 @unittest.skipIf(AppTest is None, "streamlit not installed")
 class DashboardBlockedStateTests(unittest.TestCase):
+    def setUp(self):
+        # Blocked-state checks must not depend on data that happens to exist on this machine.
+        import os
+        from unittest.mock import patch as env_patch
+        missing = str(Path(__file__).resolve().parent / "no_such_dir" / "missing.csv")
+        patcher = env_patch.dict(os.environ, {"SAKHISETU_FACTSHEET_FILE": missing,
+                                              "SAKHISETU_BENCHMARK_ROOT": str(Path(missing).parent)})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def _page_text(self, page):
         at = AppTest.from_file(str(APP), default_timeout=30).run()
         at.sidebar.radio[0].set_value(page).run()
@@ -92,6 +102,28 @@ class DashboardBlockedStateTests(unittest.TestCase):
         self.assertEqual(len(at.tabs), 5)
         self.assertGreaterEqual(len(at.metric), 5)
         self.assertIn("Scenario analysis, not causal effect", " ".join(m.value for m in at.markdown))
+
+    def test_district_page_renders_checked_aggregate_table(self):
+        # SYNTHETIC fixture values; only the layout mimics the real fact-sheet CSV.
+        import os
+        import tempfile
+        from unittest.mock import patch as env_patch
+        try:
+            import test_district_factsheets as fixture
+        except ImportError:  # pragma: no cover
+            from tests import test_district_factsheets as fixture
+        from src import district_factsheets as dfs
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            destination = root / "maternal_indicators.csv"
+            dfs.write_processed(fixture.write_fixture(root), destination)
+            with env_patch.dict(os.environ, {"SAKHISETU_FACTSHEET_FILE": str(destination)}):
+                at = AppTest.from_file(str(APP), default_timeout=60).run()
+                at.sidebar.radio[0].set_value("District analytics").run()
+        self.assertFalse(at.exception, at.exception)
+        self.assertNotIn("BLOCKED", " ".join(m.value for m in at.markdown))
+        self.assertIn("Not woman-level data", " ".join(w.value for w in at.warning))
+        self.assertGreaterEqual(len(at.dataframe), 1)
 
     def test_app_has_no_external_resources(self):
         source = APP.read_text(encoding="utf-8")

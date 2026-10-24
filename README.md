@@ -45,6 +45,19 @@ sakhisetu/
 
 `pwa/` holds an installable, offline-capable web app for ASHA workers (English, Hindi, Kannada, Telugu, Tamil). It stores records only on the device and shows *Model unavailable* instead of any risk result, because no approved target or trained model exists. See [pwa/README.md](pwa/README.md) for run and test instructions. The Streamlit dashboard in `dashboard/` is separate and unchanged.
 
+## Real-data results available now (public data)
+
+While the NFHS-5 woman-level track waits for DHS access and clinical sign-off, two public sources give real,
+clearly labelled results:
+
+| Source | Command | Dashboard page | Caveats |
+|---|---|---|---|
+| NFHS-5 district fact sheets (community CSV extraction of the official IIPS PDFs, CC BY 4.0) in `data/raw/factsheets/` | `python -m src.district_factsheets` | District analytics | Aggregate only; Phase 1 (341 districts, 21 states/UTs); official spot check in [docs/district_spotcheck.md](docs/district_spotcheck.md) |
+| UCI Maternal Health Risk (CC BY 4.0, rural Bangladesh) in `data/raw/public/` | `python -m src.public_benchmark` | Public benchmark (UCI) | Not NFHS-5 or India; dataset's own label; results in [reports/public_benchmark_results.md](reports/public_benchmark_results.md) |
+
+Data files and model outputs stay in ignored folders. The ASHA app still shows *Model unavailable*: a benchmark
+model trained on another country's data is not suitable for giving risk scores to ASHA workers.
+
 ## Documentation and status
 
 - [docs/architecture.md](docs/architecture.md): PWA, dashboard and `src/` layers and offline boundaries.

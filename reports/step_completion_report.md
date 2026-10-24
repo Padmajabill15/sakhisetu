@@ -91,6 +91,20 @@ The e2e run is in desktop Chrome with an emulated 360px width. It has not been r
 - Results (Linux py3.10): 197 run, 1 known Windows-path failure, 1 skip; JS unit 33/33. `git add -n .` re-checked:
   no data/PDF/model/tmp paths. Not yet re-run in the Windows `.venv`.
 
+## Step 7 (2026-10-24): public-data alternatives while NFHS-5 access is pending
+
+- **UCI Maternal Health Risk** (owner-downloaded, CC BY 4.0): `src/public_benchmark.py`. Real run: 1,014 rows,
+  562 exact duplicates removed, 452 used; XGBoost selected on validation; test n=91 (23 positives): recall 0.957,
+  precision 0.564, ROC-AUC 0.921, Brier 0.124 (full table generated in `reports/public_benchmark_results.md`).
+  Reproduced identically on a second run. Not NFHS-5, not clinically validated.
+- **NFHS-5 district fact sheets**: the data.gov.in link failed for the owner; used the CC BY 4.0 community CSV
+  extraction (github.com/pratapvardhan/NFHS-5, sha256 55fa761b…). `src/district_factsheets.py` keeps 15 maternal
+  indicators for 341 districts / 21 states/UTs (Phase 1 only); 70 suppressed and 186 low-precision values flagged.
+  Official spot check: PENDING (`docs/district_spotcheck.md`, 12 values pre-filled).
+- Dashboard: District analytics and Public benchmark (UCI) pages render real data (checked with Streamlit
+  AppTest); NFHS-5 model pages remain BLOCKED. PWA unchanged (still *Model unavailable*).
+- Tests (Linux py3.10, 2026-10-24): 216 run, 1 known Windows-path failure, 1 skip. Not yet re-run in the Windows `.venv`.
+
 ## Known issues
 
 - Resolved 2026-10-21: the root `tmp*` folders came from an external Linux sandbox test run that could not delete files, not from the test suite; they were removed. `docs/project_master_guide.md` is now in the repo.

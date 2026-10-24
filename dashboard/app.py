@@ -96,6 +96,9 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 MODELS_ROOT = PROJECT_ROOT / "models"
 # Public-benchmark runs (src/public_benchmark.py). The environment override exists for tests only.
 BENCHMARK_ROOT = Path(os.environ.get("SAKHISETU_BENCHMARK_ROOT", MODELS_ROOT / "public_benchmark"))
+FACTSHEET_FILE = Path(os.environ.get(
+    "SAKHISETU_FACTSHEET_FILE", PROJECT_ROOT / "data" / "processed" / "factsheets" / "maternal_indicators.csv"
+))
 
 
 def _find_latest_real_evaluation() -> tuple[dict | None, Path | None]:
@@ -163,6 +166,11 @@ try:
     benchmark, benchmark_dir = load_latest_benchmark(BENCHMARK_ROOT)
 except ImportError:  # dashboard started outside the project root
     benchmark, benchmark_dir = None, None
+try:
+    from src.district_factsheets import load_processed
+    district_table, district_meta = load_processed(FACTSHEET_FILE)
+except ImportError:  # dashboard started outside the project root
+    district_table, district_meta = None, None
 
 BLOCKED_MSG = (
     "Threshold tuning and calibration are awaiting authorized NFHS-5 data "
@@ -295,6 +303,46 @@ def _render_fairness_report(report: dict) -> None:
     st.markdown("### Limitations")
     for item in report.get("limitations", []):
         st.markdown(f"- {item}")
+
+
+def _render_districts(table, meta: dict) -> None:
+    import pandas as pd
+
+    st.title("District analytics")
+    st.warning(meta["caveat"], icon="⚠️")
+    check = meta.get("spot_check", "PENDING")
+    st.markdown(
+        f"Official spot check: **{check}** (see `docs/district_spotcheck.md`). "
+        f"Coverage: {meta['districts']} districts in {meta['states']} states/UTs (NFHS-5 Phase 1 release only). "
+        f"Source file sha256 `{str(meta['source'].get('sha256', ''))[:12]}…`."
+    )
+    indicators = meta["indicators"]
+    default = indicators.index("Mothers who had an antenatal check-up in the first trimester (%)") if \
+        "Mothers who had an antenatal check-up in the first trimester (%)" in indicators else 0
+    indicator = st.selectbox("Indicator", indicators, index=default)
+    states = ["All states/UTs"] + sorted(table["state"].unique())
+    state = st.selectbox("State/UT", states, index=states.index("Karnataka") if "Karnataka" in states else 0)
+    view = table[table["indicator"] == indicator]
+    if state != states[0]:
+        view = view[view["state"] == state]
+    view = view.assign(
+        change=view["nfhs5"] - view["nfhs4"],
+        note=view.apply(lambda r: "not shown (<25 cases)" if r["nfhs5_suppressed"] else ("imprecise (25-49 cases)" if r["nfhs5_low_precision"] else ""), axis=1),
+    ).sort_values("nfhs5", na_position="last")
+    shown = view.dropna(subset=["nfhs5"])
+    cols = st.columns(3)
+    cols[0].metric("Districts shown", len(view))
+    cols[1].metric("Median NFHS-5 (%)", "—" if shown.empty else f"{shown['nfhs5'].median():.1f}")
+    cols[2].metric("Range (%)", "—" if shown.empty else f"{shown['nfhs5'].min():.1f}–{shown['nfhs5'].max():.1f}")
+    st.caption("Median and range are of district estimates (unweighted across districts), not a state or national estimate.")
+    if not shown.empty:
+        st.bar_chart(shown.set_index("district")["nfhs5"], horizontal=True, height=max(300, 18 * len(shown)))
+    st.dataframe(
+        view[["state", "district", "nfhs5", "nfhs4", "change", "note"]].rename(
+            columns={"nfhs5": "NFHS-5 (2019-21) %", "nfhs4": "NFHS-4 (2015-16) %", "change": "change (points)"}),
+        hide_index=True, width="stretch",
+    )
+    st.caption("Change between rounds is descriptive; survey methods and district boundaries can differ between rounds.")
 
 
 def _render_benchmark(report: dict | None, run_path: Path | None) -> None:
@@ -460,6 +508,9 @@ if page == "Overview":
     )
 
 # ---------------------------------------------------------------------------
+
+elif page == "District analytics" and district_table is not None:
+    _render_districts(district_table, district_meta)
 
 elif page == "Public benchmark (UCI)":
     _render_benchmark(benchmark, benchmark_dir)
