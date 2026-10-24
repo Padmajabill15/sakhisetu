@@ -80,6 +80,17 @@ The e2e run is in desktop Chrome with an emulated 360px width. It has not been r
 - Windows Chrome (project machine, 2026-10-23): 12/12 after Step 2, then 13/13 after Step 5.
 - Windows `.venv` (project machine, 2026-10-23, after Step 5): `python -m unittest discover -s tests` ran 194 tests, OK.
 
+## Step 6 (2026-10-24): hand-off material for the external blockers
+
+- `docs/target_definition.md`: clinical review packet (intended use, label-construct choice, component table with
+  timing/leakage, rules to set, sign-off block, manifest-filling steps). Nothing approved.
+- `docs/training_manifest.template.json` + `tests/test_manifest_template.py` (3 tests): template mirrors
+  `TrainingPlan` fields and is refused by `load_training_plan` while unapproved.
+- `docs/dhs_access_request.md`: draft text for the owner's own DHS application (not submitted).
+- Checklist ticked only for runs actually recorded; README updated.
+- Results (Linux py3.10): 197 run, 1 known Windows-path failure, 1 skip; JS unit 33/33. `git add -n .` re-checked:
+  no data/PDF/model/tmp paths. Not yet re-run in the Windows `.venv`.
+
 ## Known issues
 
 - Resolved 2026-10-21: the root `tmp*` folders came from an external Linux sandbox test run that could not delete files, not from the test suite; they were removed. `docs/project_master_guide.md` is now in the repo.

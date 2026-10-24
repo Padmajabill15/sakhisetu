@@ -1,0 +1,31 @@
+{
+  "approval_status": "pending",
+  "approval_reference": "PENDING: reference to the signed docs/target_definition.md (Section 6)",
+  "approved_by": "PENDING: reviewer name and role",
+  "prediction_time": "PENDING: decision point approved in Section 1",
+  "target_column": "PENDING: column produced by the approved label construction",
+  "positive_label": "1",
+  "negative_label": "0",
+  "label_definition_reference": "PENDING: docs/target_definition.md, Sections 2-4",
+  "label_is_complete": false,
+  "label_is_clinically_reviewed": false,
+  "group_column": "PENDING: verified state/UT identifier column",
+  "group_type": "state",
+  "group_definition_reference": "PENDING: data dictionary entry for the state/UT field",
+  "features": [
+    {
+      "source_column": "PENDING: approved decision-time predictor",
+      "kind": "numeric",
+      "mapping_reference": "PENDING: docs/data_dictionary.md level-2 entry",
+      "provenance_status": "verified",
+      "categories": []
+    }
+  ],
+  "min_precision_for_threshold": 0.0,
+  "random_seed": 20261024,
+  "test_fraction": 0.2,
+  "validation_fraction_of_remaining": 0.25,
+  "allow_synthetic_test": false,
+  "min_recall_target": null,
+  "audit_group_columns": []
+}

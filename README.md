@@ -30,7 +30,8 @@ sakhisetu/
 │   ├── raw/          # Local source data; intentionally not committed
 │   └── processed/    # Local derived data; intentionally not committed
 ├── dashboard/       # Streamlit dashboard
-├── notebooks/       # Reserved for future exploration
+├── docs/            # Architecture, contracts, privacy, review packets, templates
+├── notebooks/       # EDA, modeling, fairness (call src/; print BLOCKED without data)
 ├── pwa/             # Offline-capable ASHA web app (own tests in pwa/tests)
 ├── reports/         # Protocols and reports; generated figures are not committed
 ├── sql/             # DuckDB schema and analytics queries
@@ -49,12 +50,13 @@ sakhisetu/
 - [docs/architecture.md](docs/architecture.md): PWA, dashboard and `src/` layers and offline boundaries.
 - [docs/prediction_contract.md](docs/prediction_contract.md) and its JSON Schema: the request/response shape for any future model. The PWA risk adapter returns `unavailable` because no approved model exists.
 - [docs/privacy_and_safety.md](docs/privacy_and_safety.md): PWA privacy review (fields stored, deletion, network use) and open items.
-- PENDING templates (nothing may be filled in without real evidence): [data statement](docs/data_statement.md), [target definition](docs/target_definition.md), [model card](docs/model_card.md), [testing and release checklist](docs/testing_and_release_checklist.md).
+- PENDING templates (nothing may be filled in without real evidence): [data statement](docs/data_statement.md), [model card](docs/model_card.md), [data dictionary](docs/data_dictionary.md) (0 variables verified yet), [testing and release checklist](docs/testing_and_release_checklist.md).
+- Waiting on people outside the code: [target definition review packet](docs/target_definition.md) and [training-manifest template](docs/training_manifest.template.json) (clinician), [DHS data-access request draft](docs/dhs_access_request.md) (project owner), [translation review sheet](docs/translation_review_sheet.md) (native speakers).
 - [docs/translation_review_sheet.md](docs/translation_review_sheet.md): for native-speaker review of the four non-English languages.
 - [docs/demo_script.md](docs/demo_script.md): 3-minute demo that shows blocked states honestly.
 - [reports/step_completion_report.md](reports/step_completion_report.md): latest test results and blockers.
 
-The Streamlit dashboard (`streamlit run dashboard/app.py`) has eight pages. Overview, Threshold Evaluation and Calibration show real results only when a verified run exists. District analytics, Triage / review, Explainability, Fairness and What-if are BLOCKED and show no numbers. `src/fairness.py` provides per-group metrics, tested on synthetic arrays only.
+The Streamlit dashboard (`streamlit run dashboard/app.py`) has eight pages. Overview, Threshold Evaluation and Calibration show real results only when a verified run exists. District analytics, Triage / review, Explainability and What-if are BLOCKED and show no numbers. Fairness stays BLOCKED until `python -m src.run_fairness models/<run_id>` has audited a verified run; `src/fairness.py` and `src/run_fairness.py` are tested on synthetic data only.
 
 ## Windows setup
 
