@@ -123,6 +123,25 @@ class PublicBenchmarkTests(unittest.TestCase):
         (run_dir / saved["artifact_path"]).write_bytes(b"tampered")
         self.assertEqual(pb.load_latest_benchmark(out), (None, None))
 
+    def test_xgboost_shap_values_add_up_to_the_model_margin(self):
+        frame = synthetic_frame()
+        x, y = frame[list(pb.FEATURES)], frame["RiskLevel"].eq("high risk").astype(int).to_numpy()
+        model = pb._models(y, 7)["xgboost"].fit(x, y)
+        values = pb._shap("xgboost", model, x, x.iloc[:20])
+        self.assertEqual(values.shape, (20, len(pb.FEATURES)))
+        import xgboost
+        booster = model.get_booster()
+        margin = booster.predict(xgboost.DMatrix(x.iloc[:20]), output_margin=True)
+        bias = booster.predict(xgboost.DMatrix(x.iloc[:20]), pred_contribs=True)[:, -1]
+        np.testing.assert_allclose(values.sum(axis=1) + bias, margin, rtol=1e-4, atol=1e-4)
+
+    def test_summary_is_generated_from_the_report(self):
+        report = pb.run_benchmark(self._csv(synthetic_frame()), output_root=self.root / "o", allow_synthetic=True)
+        text = pb.summary_markdown(report)
+        self.assertIn("SYNTHETIC", text)
+        self.assertIn(f"{report['test_metrics']['recall']:.3f}", text)
+        self.assertIn(f"{report['data_quality']['exact_duplicate_rows_removed']} exact duplicates removed", text)
+
     def test_age_bands(self):
         self.assertEqual([pb.age_band(a) for a in (15, 19.9, 20, 34, 35, 50)], ["<20", "<20", "20-34", "20-34", "35+", "35+"])
 

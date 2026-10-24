@@ -325,7 +325,7 @@ def _render_benchmark(report: dict | None, run_path: Path | None) -> None:
             f"Rows in file {quality['rows_in_file']}; exact duplicates removed {quality['exact_duplicate_rows_removed']}; "
             f"rows used {quality['rows_used']}. Positive class: `{quality['positive_definition']}` (the dataset's own label)."
         )
-        st.dataframe(pd.DataFrame(quality["feature_summary"]).T, use_container_width=True)
+        st.dataframe(pd.DataFrame(quality["feature_summary"]).T, width="stretch")
         st.markdown("Label counts after de-duplication: " + ", ".join(f"{k} {v}" for k, v in quality["label_counts_after_dedup"].items()))
         st.markdown("Split: " + report["split"]["method"] + " — " + ", ".join(f"{k} {v}" for k, v in report["split"]["counts"].items()))
 
@@ -343,7 +343,7 @@ def _render_benchmark(report: dict | None, run_path: Path | None) -> None:
         (tn, fp), (fn, tp) = metrics["confusion_matrix_labels_0_1"]
         st.dataframe(pd.DataFrame({"predicted not high": [tn, fn], "predicted high": [fp, tp]}, index=["actual not high", "actual high"]))
         st.markdown("**Validation-set model selection** (test set used once, after selection)")
-        st.dataframe(pd.DataFrame(report["validation_model_selection"]).T, use_container_width=True)
+        st.dataframe(pd.DataFrame(report["validation_model_selection"]).T, width="stretch")
         curve = metrics["calibration_curve_quantile_bins"]
         if curve["mean_predicted_probability"]:
             st.markdown("**Calibration (test, quantile bins)** — " + report["calibration"])
@@ -360,7 +360,7 @@ def _render_benchmark(report: dict | None, run_path: Path | None) -> None:
         st.dataframe(pd.DataFrame({
             "value": [row[f] for f in features],
             "SHAP contribution": [round(float(row[f"shap__{f}"]), 4) for f in features],
-        }, index=features), use_container_width=True)
+        }, index=features), width="stretch")
         st.caption(
             f"Score {row['score']:.3f} · prediction {'high' if row['prediction'] else 'not high'} · label {'high' if row['y_true'] else 'not high'}. "
             "SHAP shows how the model used these inputs; it does not explain why any outcome occurs."
@@ -373,7 +373,7 @@ def _render_benchmark(report: dict | None, run_path: Path | None) -> None:
             {"age band": g, "n": r["n"], "positives": "suppressed" if r["suppressed"] else str(r["positives"]),
              "recall": r["tpr"], "FPR": r["fpr"], "precision": r["precision"], "selection rate": r["selection_rate"]}
             for g, r in fair["groups"].items()
-        ]), hide_index=True, use_container_width=True)
+        ]), hide_index=True, width="stretch")
         st.markdown("Absolute gaps (unsuppressed groups): " + ", ".join(f"{k} {'—' if v is None else f'{v:.3f}'}" for k, v in fair["absolute_gaps"].items()))
         st.caption(fair["caveat"] + f" Groups with fewer than {fair['min_group_size']} records are suppressed.")
 
@@ -624,7 +624,7 @@ elif page == "Calibration":
             )
             st.line_chart(
                 diagram_df.set_index("Mean predicted probability")[["Fraction of positives"]],
-                use_container_width=True,
+                width="stretch",
             )
             st.caption(
                 "A well-calibrated model would follow the diagonal "
