@@ -9,6 +9,7 @@ No fabricated metrics are displayed. No clinical validation is implied.
 """
 
 import json
+import os
 from pathlib import Path
 
 import streamlit as st
@@ -69,6 +70,7 @@ with st.sidebar:
         "Navigation",
         [
             "Overview",
+            "Public benchmark (UCI)",
             "District analytics",
             "Triage / review",
             "Explainability",
@@ -92,6 +94,8 @@ with st.sidebar:
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 MODELS_ROOT = PROJECT_ROOT / "models"
+# Public-benchmark runs (src/public_benchmark.py). The environment override exists for tests only.
+BENCHMARK_ROOT = Path(os.environ.get("SAKHISETU_BENCHMARK_ROOT", MODELS_ROOT / "public_benchmark"))
 
 
 def _find_latest_real_evaluation() -> tuple[dict | None, Path | None]:
@@ -154,6 +158,11 @@ except ImportError:  # dashboard started outside the project root
     load_verified_fairness_report = None
 # Only a real audit tied to this exact run (same model and prediction checksums) is ever shown.
 fairness_report = load_verified_fairness_report(run_dir, evaluation) if load_verified_fairness_report else None
+try:
+    from src.public_benchmark import load_latest_benchmark
+    benchmark, benchmark_dir = load_latest_benchmark(BENCHMARK_ROOT)
+except ImportError:  # dashboard started outside the project root
+    benchmark, benchmark_dir = None, None
 
 BLOCKED_MSG = (
     "Threshold tuning and calibration are awaiting authorized NFHS-5 data "
@@ -236,6 +245,11 @@ def _render_blocked_page(name: str) -> None:
             "A verified model run exists, but this page has not been implemented for it yet.",
             icon="ℹ️",
         )
+    if benchmark is not None and name in {"Explainability", "What-if", "Triage / review"}:
+        st.caption(
+            "The NFHS-5 track is blocked. Results on a public dataset (UCI, rural Bangladesh; not NFHS-5, "
+            "not clinically validated) are on the **Public benchmark (UCI)** page."
+        )
 
 
 def _fmt_rate(value) -> str:
@@ -263,7 +277,7 @@ def _render_fairness_report(report: dict) -> None:
             rows.append({
                 "group": group,
                 "n": r["n"],
-                "positives": "suppressed" if r["suppressed"] else r["positives"],
+                "positives": "suppressed" if r["suppressed"] else str(r["positives"]),
                 "recall / TPR": _fmt_rate(r["tpr"]), "TPR CI": _fmt_ci(r["ci"]["tpr"]),
                 "FPR": _fmt_rate(r["fpr"]), "FPR CI": _fmt_ci(r["ci"]["fpr"]),
                 "precision": _fmt_rate(r["precision"]),
@@ -280,6 +294,107 @@ def _render_fairness_report(report: dict) -> None:
         st.caption(result["caveat"])
     st.markdown("### Limitations")
     for item in report.get("limitations", []):
+        st.markdown(f"- {item}")
+
+
+def _render_benchmark(report: dict | None, run_path: Path | None) -> None:
+    st.title("Public benchmark (UCI)")
+    if report is None:
+        st.markdown(
+            '<div class="status-blocked">🔒 <strong>BLOCKED.</strong> No completed public-benchmark run. '
+            "Place the UCI <em>Maternal Health Risk</em> CSV in <code>data/raw/public/</code> and run "
+            "<code>python -m src.public_benchmark</code>.</div>",
+            unsafe_allow_html=True,
+        )
+        st.caption("Nothing is shown until a real run on the public dataset exists; no example numbers are invented.")
+        return
+    import pandas as pd
+
+    st.warning(report["banner"], icon="⚠️")
+    st.caption(f"Run `{run_path.name}` · trained {report['trained_at_utc'][:19]} UTC · model sha256 {report['artifact_sha256'][:12]}…")
+    tabs = st.tabs(["Data", "Evaluation", "Explainability", "Fairness (age)", "What-if"])
+    quality, metrics = report["data_quality"], report["test_metrics"]
+
+    with tabs[0]:
+        src = report["source"]
+        st.markdown(
+            f"**{src.get('name', 'dataset')}** — {src.get('publisher', '')}, licence {src.get('licence', '?')}. "
+            f"{src.get('origin', '')}. File `{src.get('file_name')}` (sha256 {str(src.get('sha256', ''))[:12]}…)."
+        )
+        st.markdown(
+            f"Rows in file {quality['rows_in_file']}; exact duplicates removed {quality['exact_duplicate_rows_removed']}; "
+            f"rows used {quality['rows_used']}. Positive class: `{quality['positive_definition']}` (the dataset's own label)."
+        )
+        st.dataframe(pd.DataFrame(quality["feature_summary"]).T, use_container_width=True)
+        st.markdown("Label counts after de-duplication: " + ", ".join(f"{k} {v}" for k, v in quality["label_counts_after_dedup"].items()))
+        st.markdown("Split: " + report["split"]["method"] + " — " + ", ".join(f"{k} {v}" for k, v in report["split"]["counts"].items()))
+
+    with tabs[1]:
+        st.markdown(f"Selected model **{report['selected_model']}** · threshold {metrics['threshold']:.3f} ({report['threshold_policy']})")
+        cols = st.columns(5)
+        for col, (label, key) in zip(cols, [("Recall", "recall"), ("Precision", "precision"), ("F1", "f1"), ("ROC-AUC", "roc_auc"), ("Brier", "brier_score")]):
+            value = metrics.get(key)
+            col.metric(f"{label} (test)", "—" if value is None else f"{value:.3f}")
+        goal = report["recall_goal"]
+        st.markdown(
+            f"Recall goal {goal['value']:.2f} ({goal['status']}): validation **{'met' if goal['met_on_validation'] else 'not met'}**, "
+            f"test **{'met' if goal['met_on_test'] else 'not met'}**."
+        )
+        (tn, fp), (fn, tp) = metrics["confusion_matrix_labels_0_1"]
+        st.dataframe(pd.DataFrame({"predicted not high": [tn, fn], "predicted high": [fp, tp]}, index=["actual not high", "actual high"]))
+        st.markdown("**Validation-set model selection** (test set used once, after selection)")
+        st.dataframe(pd.DataFrame(report["validation_model_selection"]).T, use_container_width=True)
+        curve = metrics["calibration_curve_quantile_bins"]
+        if curve["mean_predicted_probability"]:
+            st.markdown("**Calibration (test, quantile bins)** — " + report["calibration"])
+            st.line_chart(pd.DataFrame({"observed fraction": curve["fraction_positive"]}, index=[round(v, 3) for v in curve["mean_predicted_probability"]]))
+
+    preds = pd.read_csv(run_path / report["test_predictions"]["file"])
+    features = report["features"]
+
+    with tabs[2]:
+        st.markdown("**Global importance: mean |SHAP| on the test set**")
+        st.bar_chart(pd.Series(report["shap_global_mean_abs"], name="mean |SHAP|"))
+        position = st.selectbox("Explain one test record", preds["test_position"].tolist(), key="shap_pos")
+        row = preds.loc[preds["test_position"] == position].iloc[0]
+        st.dataframe(pd.DataFrame({
+            "value": [row[f] for f in features],
+            "SHAP contribution": [round(float(row[f"shap__{f}"]), 4) for f in features],
+        }, index=features), use_container_width=True)
+        st.caption(
+            f"Score {row['score']:.3f} · prediction {'high' if row['prediction'] else 'not high'} · label {'high' if row['y_true'] else 'not high'}. "
+            "SHAP shows how the model used these inputs; it does not explain why any outcome occurs."
+        )
+
+    with tabs[3]:
+        fair = report["fairness_by_age_band"]
+        st.markdown("**Test-set metrics by age band** — research audit, not a certification. Age is the only group field in this dataset.")
+        st.dataframe(pd.DataFrame([
+            {"age band": g, "n": r["n"], "positives": "suppressed" if r["suppressed"] else str(r["positives"]),
+             "recall": r["tpr"], "FPR": r["fpr"], "precision": r["precision"], "selection rate": r["selection_rate"]}
+            for g, r in fair["groups"].items()
+        ]), hide_index=True, use_container_width=True)
+        st.markdown("Absolute gaps (unsuppressed groups): " + ", ".join(f"{k} {'—' if v is None else f'{v:.3f}'}" for k, v in fair["absolute_gaps"].items()))
+        st.caption(fair["caveat"] + f" Groups with fewer than {fair['min_group_size']} records are suppressed.")
+
+    with tabs[4]:
+        st.markdown("**Scenario analysis, not causal effect.** Shows how this model's score responds when inputs of one record change. "
+                    "It does not show what would happen to a woman, and it is not clinical advice.")
+        try:
+            import joblib
+            model = joblib.load(run_path / report["artifact_path"])
+        except Exception as error:  # noqa: BLE001 - show the reason instead of crashing the page
+            st.error(f"Model could not be loaded: {error}")
+            return
+        position = st.selectbox("Start from test record", preds["test_position"].tolist(), key="whatif_pos")
+        base = preds.loc[preds["test_position"] == position, features].iloc[0]
+        inputs = {f: st.number_input(f"{f} ({report['feature_units'][f]})", value=float(base[f]), key=f"wi_{f}") for f in features}
+        before = float(model.predict_proba(pd.DataFrame([base.to_dict()])[features])[:, 1][0])
+        after = float(model.predict_proba(pd.DataFrame([inputs])[features])[:, 1][0])
+        st.markdown(f"Model score: original **{before:.3f}** → scenario **{after:.3f}** (threshold {metrics['threshold']:.3f}).")
+
+    st.markdown("### Limitations")
+    for item in report["limitations"]:
         st.markdown(f"- {item}")
 
 
@@ -345,6 +460,9 @@ if page == "Overview":
     )
 
 # ---------------------------------------------------------------------------
+
+elif page == "Public benchmark (UCI)":
+    _render_benchmark(benchmark, benchmark_dir)
 
 elif page == "Fairness" and fairness_report is not None:
     _render_fairness_report(fairness_report)

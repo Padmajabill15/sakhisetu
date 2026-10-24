@@ -54,6 +54,45 @@ class DashboardBlockedStateTests(unittest.TestCase):
         self.assertIn("BLOCKED", text)
         self.assertEqual(len(at.metric) + len(at.dataframe) + len(at.slider) + len(at.number_input), 0)
 
+    def _benchmark_page(self, root):
+        from unittest.mock import patch as env_patch
+        import os
+        with env_patch.dict(os.environ, {"SAKHISETU_BENCHMARK_ROOT": str(root)}):
+            at = AppTest.from_file(str(APP), default_timeout=60).run()
+            at.sidebar.radio[0].set_value("Public benchmark (UCI)").run()
+        self.assertFalse(at.exception, at.exception)
+        return at
+
+    def test_public_benchmark_page_is_blocked_without_a_run(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as empty:
+            at = self._benchmark_page(empty)
+        self.assertIn("BLOCKED", " ".join(m.value for m in at.markdown))
+        self.assertEqual(len(at.metric) + len(at.dataframe), 0)
+
+    def test_public_benchmark_page_renders_a_checked_run(self):
+        # SYNTHETIC fixture run, relabelled only to exercise the page; not a real result.
+        import json
+        import tempfile
+        try:
+            import test_public_benchmark as fixture
+        except ImportError:  # pragma: no cover
+            from tests import test_public_benchmark as fixture
+        from src import public_benchmark as pb
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            csv = root / "fixture.csv"
+            fixture.synthetic_frame().to_csv(csv, index=False)
+            report = pb.run_benchmark(csv, output_root=root / "runs", allow_synthetic=True)
+            path = Path(report["run_directory"]) / "benchmark_report.json"
+            saved = json.loads(path.read_text(encoding="utf-8"))
+            saved.update(status="completed_public_benchmark", data_origin=pb.PUBLIC_ORIGIN)
+            path.write_text(json.dumps(saved), encoding="utf-8")
+            at = self._benchmark_page(root / "runs")
+        self.assertEqual(len(at.tabs), 5)
+        self.assertGreaterEqual(len(at.metric), 5)
+        self.assertIn("Scenario analysis, not causal effect", " ".join(m.value for m in at.markdown))
+
     def test_app_has_no_external_resources(self):
         source = APP.read_text(encoding="utf-8")
         self.assertNotIn("http://", source)
