@@ -82,6 +82,8 @@ export function validateFollowUp(input, today = new Date()) {
 
 export const DANGER_SIGNS = ["bleeding", "headache", "convulsion", "abdominal", "fetal", "fever", "swelling"];
 
+export const PALLOR_VALUES = ["normal", "pale"]; // inner lower eyelid; anything else means "not checked"
+
 export function normalizeFollowUp(input) {
   const opt = (v, parse) => (blank(v) ? null : parse(v));
   return {
@@ -92,6 +94,7 @@ export function normalizeFollowUp(input) {
     diastolic: opt(input.diastolic, toInt),
     hb: opt(input.hb, toNumber),
     ancVisits: opt(input.ancVisits, toInt),
+    pallor: PALLOR_VALUES.includes(input.pallor) ? input.pallor : null,
     signs: DANGER_SIGNS.filter((s) => input.signs && input.signs.includes(s)),
   };
 }

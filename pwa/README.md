@@ -8,9 +8,11 @@ The Streamlit dashboard in `dashboard/` is a separate tool and is unchanged.
 
 - **Research prototype. Not a diagnostic tool.** It does not replace a doctor, ANM or local guidance.
 - **No risk model is integrated.** No approved target or genuinely trained model exists, so the
-  review screen says *Model unavailable* and shows no score, label or prediction. It lists the
-  danger signs the worker ticked and repeats standard "refer promptly" advice. Nothing runs offline
-  or online that could be called AI inference.
+  review screen says *Model unavailable* and shows no score, label or prediction. Nothing runs
+  offline or online that could be called AI inference.
+- **Offline triage uses fixed rules, not AI**: urgent, soon or routine, with reasons, first steps, things to avoid and
+  possible causes. The rules are based on published guidelines but have no clinical sign-off; see
+  [docs/triage_rules.md](../docs/triage_rules.md).
 - **Records stay on the device** (IndexedDB), each marked *Saved on this device only*. There is no
   sync service, so nothing is ever marked *Synchronized*. Clearing app data deletes the records.
 - Stored data is minimal: name or nickname, age, and the follow-up values entered. No phone number,
@@ -49,7 +51,8 @@ pwa/
 ├── js/validate.js   form validation and normalisation (pure)
 ├── js/store.js      local record store (IndexedDB adapter + in-memory adapter for tests)
 ├── js/i18n.js       translator and language selection
-├── js/risk.js       review logic: never returns a prediction
+├── js/risk.js       model adapter: never returns a prediction
+├── js/triage.js     offline triage rules and tip topics (pure)
 ├── locales/         en, hi, kn, te, ta (one JSON file each, same keys)
 ├── icons/           app icons; regenerate PNGs with python pwa/tools/make_icons.py
 └── tests/           unit.test.mjs (Node) and e2e.mjs (real browser)

@@ -155,6 +155,73 @@ test("safety wording: model-unavailable and not-diagnostic text present in every
   assert.match(locale("en")["disclaimer.main"], /not a diagnostic tool/);
 });
 
+// ---------- offline triage rules (docs/triage_rules.md). Software tests, not clinical validation ----------
+import { GENERAL_TIPS, LEVELS, TIP_TOPICS, tipTopics, triageFollowUp } from "../js/triage.js";
+
+const checked = { weeks: 28, systolic: 118, diastolic: 76, hb: 11.5, pallor: "normal", signs: [] };
+const levelOf = (over) => triageFollowUp({ ...checked, ...over }).level;
+
+test("triage: everything checked and normal is routine, with nothing missing", () => {
+  assert.deepEqual(triageFollowUp(checked), { level: "routine", reasons: [], missing: [] });
+});
+
+test("triage: every danger sign alone is urgent, whatever the measurements", () => {
+  for (const sign of DANGER_SIGNS) {
+    const r = triageFollowUp({ ...checked, signs: [sign] });
+    assert.equal(r.level, "urgent", sign);
+    assert.deepEqual(tipTopics(r), [sign]);
+  }
+});
+
+test("triage: blood pressure limits, either number alone is enough", () => {
+  for (const [systolic, diastolic, want] of [[139, 89, "routine"], [140, 89, "soon"], [139, 90, "soon"],
+    [159, 109, "soon"], [160, 80, "urgent"], [120, 110, "urgent"], [160, 110, "urgent"]]) {
+    assert.equal(levelOf({ systolic, diastolic }), want, `${systolic}/${diastolic}`);
+  }
+});
+
+test("triage: haemoglobin limits", () => {
+  for (const [hb, want] of [[11, "routine"], [10.9, "soon"], [7, "soon"], [6.9, "urgent"], [3, "urgent"]]) {
+    assert.equal(levelOf({ hb }), want, String(hb));
+  }
+});
+
+test("triage: a pale eyelid asks for a blood test and never lowers the level", () => {
+  assert.equal(levelOf({ pallor: "pale" }), "soon");
+  assert.equal(levelOf({ pallor: "pale", hb: null }), "soon");
+  assert.equal(levelOf({ pallor: "pale", hb: 6 }), "urgent");
+  assert.equal(levelOf({ pallor: "normal", hb: 6 }), "urgent"); // a pink eyelid does not cancel a low reading
+  assert.deepEqual(tipTopics(triageFollowUp({ ...checked, pallor: "pale", hb: 9 })), ["anaemia"]); // shown once
+});
+
+test("triage: unmeasured values are reported, not treated as normal; old records work", () => {
+  const old = triageFollowUp({ weeks: 20, systolic: null, diastolic: null, hb: null, signs: [] }); // no pallor field
+  assert.equal(old.level, "routine");
+  assert.deepEqual(old.missing, ["label.bp", "label.hb", "label.pallor"]);
+  assert.equal(triageFollowUp({}).level, "routine");
+});
+
+test("triage: most urgent reason comes first and carries no score", () => {
+  const r = triageFollowUp({ ...checked, systolic: 150, diastolic: 95, hb: 9, signs: ["fever", "convulsion"] });
+  assert.deepEqual(r.reasons.map((x) => x.key), ["sign.convulsion", "sign.fever", "why.bpHigh", "why.hbLow"]);
+  assert.deepEqual(Object.keys(r).sort(), ["level", "missing", "reasons"]);
+});
+
+test("triage: every text the rules can show exists in every language", () => {
+  const keys = [...LEVELS.map((l) => `level.${l}`), "level.urgent.action", "level.soon.action", "review.noSigns",
+    ...["bpSevere", "bpHigh", "hbSevere", "hbLow", "pale"].map((k) => `why.${k}`), "tip.bp", "tip.anaemia",
+    ...TIP_TOPICS.flatMap((x) => ["cause", "do", "avoid"].map((p) => `tip.${x}.${p}`)),
+    ...GENERAL_TIPS.map((g) => `general.${g}`), "label.bp", "label.hb", "label.pallor", "triage.basis"];
+  for (const { code } of LANGUAGES) for (const key of keys) assert.ok(locale(code)[key]?.trim(), `${code} ${key}`);
+  assert.match(locale("en")["triage.basis"], /not AI/);
+});
+
+test("follow-up: eyelid colour is stored only as a known value", () => {
+  assert.equal(normalizeFollowUp({ ...goodFollowUp, pallor: "pale" }).pallor, "pale");
+  assert.equal(normalizeFollowUp({ ...goodFollowUp, pallor: "bogus" }).pallor, null);
+  assert.equal(normalizeFollowUp(goodFollowUp).pallor, null);
+});
+
 // ---------- storage resilience, i18n fallback, export / clear ----------
 import {
   DB_VERSION, MIGRATIONS, STORES, classifyStorageError, upgradeSchema,

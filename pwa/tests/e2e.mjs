@@ -113,7 +113,7 @@ try {
     await waitFor(`navigator.serviceWorker.ready.then(r => !!r.active)`, "sw active");
     const cached = await evaluate(`caches.keys().then(async ks => { const c = await caches.open(ks[0]);
       return (await c.keys()).map(r => new URL(r.url).pathname); })`);
-    for (const f of ["/index.html", "/js/app.js", "/locales/ta.json", "/css/styles.css"]) {
+    for (const f of ["/index.html", "/js/app.js", "/js/triage.js", "/locales/ta.json", "/css/styles.css"]) {
       assert.ok(cached.includes(f), `${f} not cached`);
     }
   });
@@ -181,7 +181,9 @@ try {
     const page = await text("#app");
     assert.ok(page.includes("150/100"), "recorded BP shown");
     assert.ok(!/\b(high|low) risk\b/i.test(page), "no risk label");
-    assert.equal(await evaluate(`!!document.querySelector(".banner.danger")`), true, "refer advice for danger sign");
+    assert.equal(await evaluate(`document.querySelector(".triage.danger")?.dataset.level`), "urgent", "danger sign is urgent");
+    assert.equal(await evaluate(`[...document.querySelectorAll("[data-tip]")].map((e) => e.dataset.tip).join()`), "headache,bp");
+    assert.equal(await evaluate(`document.querySelectorAll("#missing li").length`), 2, "Hb and eyelid not checked");
   });
 
   await step("records list marks the record as saved on this device only (not synchronized)", async () => {
@@ -298,12 +300,22 @@ try {
     await waitFor(`document.querySelector(".card .badge.local")`, "offline records");
     assert.match(await text("#app"), /Test Woman/);
     assert.equal(await evaluate(`navigator.onLine`), false);
+    // Triage must work with no internet: a pale eyelid alone asks for a visit and a blood test.
+    await evaluate(`document.querySelector('a[href^="#/followup/"]').click()`);
+    await waitFor(`document.querySelector("#pallor")`, "offline follow-up form");
+    await setValue("#weeks", "30");
+    await evaluate(`document.querySelector("#pallor").value = "pale"`);
+    await submit();
+    await waitFor(`document.querySelector(".triage")?.dataset.level === "soon"`, "offline triage result");
+    assert.equal(await evaluate(`!!document.querySelector('[data-tip="anaemia"]') && !!document.querySelector("#general-tips")`), true);
     // Offline status chip should say offline (Hindi).
     await waitFor(`document.querySelector("#net-status").textContent.trim().length > 0`, "status chip");
     await cdp("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
   });
 
   await step("delete removes the record from this device", async () => {
+    await evaluate(`location.hash = "#/records"`);
+    await waitFor(`document.querySelector(".card .badge.local")`, "records rendered");
     await evaluate(`window.confirm = () => true`);
     await evaluate(`document.querySelector(".btn.danger").click()`);
     await waitFor(`!document.querySelector(".card .badge.local")`, "record deleted");

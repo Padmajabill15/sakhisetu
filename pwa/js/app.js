@@ -1,12 +1,14 @@
 // SakhiSetu ASHA-facing PWA. Plain ES modules, no build step.
-// Records are stored only on this device (IndexedDB). No risk model is integrated.
+// Records are stored only on this device (IndexedDB). No risk model is integrated: advice comes from
+// the fixed rules in triage.js and works offline.
 
 import { LANGUAGES, DEFAULT_LANGUAGE, createTranslator, loadDictionary, networkStatusKey, pickInitialLanguage } from "./i18n.js";
 import { classifyStorageError, createIndexedDbAdapter, createStore } from "./store.js";
 import {
-  DANGER_SIGNS, normalizeBeneficiary, normalizeFollowUp, validateBeneficiary, validateFollowUp,
+  DANGER_SIGNS, PALLOR_VALUES, normalizeBeneficiary, normalizeFollowUp, validateBeneficiary, validateFollowUp,
 } from "./validate.js";
 import { reviewFollowUp } from "./risk.js";
+import { GENERAL_TIPS, tipTopics, triageFollowUp } from "./triage.js";
 
 const LANG_KEY = "sakhisetu.lang";
 const appEl = document.getElementById("app");
@@ -117,6 +119,31 @@ function formValues(form) {
   return data;
 }
 
+function levelBadge(level) {
+  return h("span", { class: `badge level-${level}` }, t(`level.${level}`));
+}
+
+// Result of the offline rules: how urgent, why, and what was not checked.
+function triageCard(triage) {
+  const style = { urgent: "danger", soon: "", routine: "ok" }[triage.level];
+  const action = triage.level === "routine" ? "review.noSigns" : `level.${triage.level}.action`;
+  return h("section", { class: `banner triage ${style}`.trim(), "data-level": triage.level, role: triage.level === "urgent" ? "alert" : null },
+    h("h2", {}, t(`level.${triage.level}`)),
+    h("p", {}, t(action)),
+    triage.reasons.length
+      ? [h("h3", {}, t("triage.why")),
+         h("ul", { class: "signs" }, triage.reasons.map((r) => h("li", {}, t(r.key, r.params))))]
+      : null);
+}
+function tipCard(topic) {
+  const title = topic === "bp" || topic === "anaemia" ? `tip.${topic}` : `sign.${topic}`;
+  return h("section", { class: "card tips", "data-tip": topic },
+    h("h2", {}, t(title)),
+    ["do", "avoid", "cause"].map((part) => [
+      h("h3", {}, t(`tips.${part}`)),
+      h("p", {}, t(`tip.${topic}.${part}`))]).flat());
+}
+
 // ---------- screens ----------
 function renderHome() {
   mount(
@@ -190,6 +217,13 @@ async function renderFollowUp(beneficiaryId) {
     num("systolic", "field.systolic", true),
     num("diastolic", "field.diastolic", true),
     field({ id: "hb", label: t("field.hb"), optional: true, attrs: { inputmode: "decimal" } }),
+    h("div", { class: "field", "data-field": "pallor" },
+      h("label", { for: "pallor" }, t("field.pallor"), ` (${t("field.optional")})`),
+      h("select", { id: "pallor", name: "pallor", "aria-describedby": "pallor-hint pallor-error" },
+        h("option", { value: "" }, t("pallor.notChecked")),
+        PALLOR_VALUES.map((v) => h("option", { value: v }, t(`pallor.${v}`)))),
+      h("p", { class: "hint", id: "pallor-hint" }, t("field.pallor.hint")),
+      h("p", { class: "error", id: "pallor-error", "aria-live": "polite" })),
     num("ancVisits", "field.anc", true),
     h("fieldset", {},
       h("legend", {}, t("signs.title")),
@@ -224,6 +258,7 @@ async function renderReview(followUpId) {
   const person = followUp ? await store.getBeneficiary(followUp.beneficiaryId) : null;
   if (!followUp || !person) { location.hash = "#/records"; return; }
   const review = reviewFollowUp(followUp, person);
+  const triage = triageFollowUp(followUp);
   const val = (v, suffix = "") => (v == null ? t("review.notRecorded") : `${v}${suffix}`);
   const bp = followUp.systolic == null ? null : `${followUp.systolic}/${followUp.diastolic} mmHg`;
 
@@ -234,9 +269,17 @@ async function renderReview(followUpId) {
       h("span", { class: "badge unavailable" }, t("review.badge")),
       h("p", {}, t("review.noPrediction")),
     ),
-    review.referralAdvised
-      ? h("div", { class: "banner danger", role: "alert" }, t("review.referNow"))
-      : h("div", { class: "banner" }, t("review.noSigns")),
+    triageCard(triage),
+    triage.missing.length
+      ? h("div", { class: "card", id: "missing" },
+          h("h2", {}, t("missing.title")),
+          h("ul", { class: "signs" }, triage.missing.map((key) => h("li", {}, t(key)))),
+          h("p", { class: "muted" }, t("missing.note")))
+      : null,
+    tipTopics(triage).map(tipCard),
+    triage.level === "urgent" ? null : h("section", { class: "card", id: "general-tips" },
+      h("h2", {}, t("general.title")),
+      h("ul", { class: "signs" }, GENERAL_TIPS.map((tip) => h("li", {}, t(`general.${tip}`))))),
     h("div", { class: "card" },
       h("h2", {}, t("review.signsRecorded")),
       review.recordedSigns.length
@@ -249,7 +292,9 @@ async function renderReview(followUpId) {
         h("dt", {}, t("label.weeks")), h("dd", {}, `${followUp.weeks} ${t("unit.weeks")}`),
         h("dt", {}, t("label.bp")), h("dd", {}, val(bp)),
         h("dt", {}, t("label.hb")), h("dd", {}, val(followUp.hb, " g/dL")),
+        h("dt", {}, t("label.pallor")), h("dd", {}, t(followUp.pallor ? `pallor.${followUp.pallor}` : "pallor.notChecked")),
         h("dt", {}, t("label.anc")), h("dd", {}, val(followUp.ancVisits)))),
+    h("p", { class: "muted", id: "triage-basis" }, t("triage.basis")),
     h("p", { class: "muted" }, t("sync.note")),
     h("div", { class: "btn-row" },
       h("a", { class: "btn primary", href: "#/records" }, t("home.records")),
@@ -268,7 +313,7 @@ async function renderRecords() {
       h("p", { class: "muted" }, `${t("records.age", { n: person.age })} · ${t("records.followups", { n: followUps.length })}`),
       followUps.length
         ? h("ul", { class: "signs" }, followUps.map((f) =>
-            h("li", {}, `${f.visitDate} · ${f.weeks} ${t("unit.weeks")} `,
+            h("li", {}, `${f.visitDate} · ${f.weeks} ${t("unit.weeks")} `, levelBadge(triageFollowUp(f).level), " ",
               h("a", { href: `#/review/${f.id}`, "aria-label": `${t("btn.review")}: ${person.name}, ${f.visitDate}` }, t("btn.review")))))
         : h("p", { class: "muted" }, t("records.noFollowups")),
       h("div", { class: "btn-row" },

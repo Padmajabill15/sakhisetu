@@ -1,6 +1,6 @@
 // App-shell service worker. Bump CACHE_VERSION whenever any precached file changes.
 // This caches only the app itself. User records live in IndexedDB, not in this cache.
-const CACHE_VERSION = "sakhisetu-shell-v5";
+const CACHE_VERSION = "sakhisetu-shell-v6";
 const SHELL = [
   "./",
   "index.html",
@@ -11,6 +11,7 @@ const SHELL = [
   "js/store.js",
   "js/validate.js",
   "js/risk.js",
+  "js/triage.js",
   "locales/en.json",
   "locales/hi.json",
   "locales/kn.json",

@@ -66,10 +66,12 @@ main:focus { outline: none; }
 main { max-width: 44rem; margin: 0 auto; padding: 1rem 1rem 3rem; }
 h1 { font-size: 1.5rem; margin: .5rem 0 1rem; line-height: 1.25; }
 h2 { font-size: 1.15rem; margin: 1.25rem 0 .5rem; }
+h3 { font-size: 1rem; margin: .75rem 0 .15rem; }
 p { margin: .5rem 0; }
 .muted { color: var(--muted); font-size: .95rem; }
 
 .banner { border-left: 6px solid var(--warn-border); background: var(--warn-bg); padding: .75rem 1rem; border-radius: .5rem; margin: .75rem 0; }
+.banner h2, .tips h3 + p { margin-top: 0; }
 .banner.danger { border-color: var(--danger); background: var(--danger-bg); }
 .banner.ok { border-color: var(--primary); background: var(--ok-bg); }
 .disclaimer { font-size: .9rem; color: var(--muted); margin-top: 1.5rem; border-top: 1px solid var(--border); padding-top: .75rem; }
@@ -108,10 +110,13 @@ fieldset { border: 1px solid var(--border); border-radius: .75rem; padding: .75r
 .badge { display: inline-block; font-size: .8rem; font-weight: 700; padding: .1rem .6rem; border-radius: 999px; border: 1px solid var(--border); }
 .badge.local { background: var(--warn-bg); border-color: var(--warn-border); }
 .badge.synced { background: var(--ok-bg); border-color: var(--primary); }
+.badge.level-urgent { background: var(--danger-bg); border-color: var(--danger); }
+.badge.level-soon { background: var(--warn-bg); border-color: var(--warn-border); }
+.badge.level-routine { background: var(--ok-bg); border-color: var(--primary); }
 .badge.unavailable { background: var(--danger-bg); border-color: var(--danger); }
 dl.values { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1rem; margin: .5rem 0; }
 dl.values dt { color: var(--muted); }
-dl.values dd { margin: 0; }
+dl.values dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 ul.signs { margin: .25rem 0; padding-left: 1.25rem; }
 
 .toast {

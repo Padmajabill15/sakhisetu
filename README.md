@@ -43,7 +43,7 @@ sakhisetu/
 
 ## ASHA app (PWA)
 
-`pwa/` holds an installable, offline-capable web app for ASHA workers (English, Hindi, Kannada, Telugu, Tamil). It stores records only on the device and shows *Model unavailable* instead of any risk result, because no approved target or trained model exists. See [pwa/README.md](pwa/README.md) for run and test instructions. The Streamlit dashboard in `dashboard/` is separate and unchanged.
+`pwa/` holds an installable, offline-capable web app for ASHA workers (English, Hindi, Kannada, Telugu, Tamil). It stores records only on the device and gives offline triage advice (urgent, soon or routine) and health tips from [fixed rules](docs/triage_rules.md) that a clinician has not yet reviewed. It shows *Model unavailable* instead of any AI risk result, because no approved target or trained model exists. See [pwa/README.md](pwa/README.md) for run and test instructions. The Streamlit dashboard in `dashboard/` is separate and unchanged.
 
 ## Real-data results available now (public data)
 

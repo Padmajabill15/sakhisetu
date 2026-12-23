@@ -11,7 +11,7 @@ are not a legal opinion.
 | Record | Fields |
 |---|---|
 | Woman | `id` (random UUID), `name` (free text, max 60), `age`, `createdAt`, `syncStatus` (always `"local"`) |
-| Follow-up | `id`, `beneficiaryId`, `visitDate`, `weeks`, `systolic`, `diastolic`, `hb`, `ancVisits`, `signs[]` (fixed list of 7 danger signs), `createdAt`, `syncStatus` |
+| Follow-up | `id`, `beneficiaryId`, `visitDate`, `weeks`, `systolic`, `diastolic`, `hb`, `ancVisits`, `pallor` (eyelid colour: `normal`, `pale` or not checked), `signs[]` (fixed list of 7 danger signs), `createdAt`, `syncStatus` |
 
 Also in `localStorage`: the chosen language code (`sakhisetu.lang`) and nothing else. The service-worker
 cache holds only app files, never records. No phone number, address, ID number, GPS or device
@@ -34,6 +34,13 @@ Searched `pwa/js`, `sw.js` and `index.html` for `fetch`, `XMLHttpRequest`, `WebS
 - No XHR, WebSocket, beacon or event-stream use. No analytics, fonts, CDNs or third-party scripts.
   The only URL-like string in app files is the SVG namespace in `icons/icon.svg`.
 - Records are never sent anywhere. The e2e test also reloads the app offline with records intact.
+
+### Offline triage advice (added 2026-12-23)
+
+The review screen shows an urgency level, reasons, first steps, things to avoid and possible causes from fixed rules in
+`pwa/js/triage.js`. **The rules and wording have no clinical sign-off**; see [triage_rules.md](triage_rules.md). The level is
+worked out on screen and is not stored. Main hazard: a *routine* result being taken as "safe". The app therefore always
+says it is not, and lists what was not checked.
 
 ### Safety text in all five languages
 

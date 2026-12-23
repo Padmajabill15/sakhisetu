@@ -52,7 +52,7 @@ Rules:
    otherwise after calibration review.
 4. **The review screen does not display a score even for `ok`.** Showing one requires a separate,
    deliberate change after clinical sign-off. Today the screen shows *Model unavailable*, the recorded
-   danger signs and standard referral advice.
+   danger signs and advice from the separate fixed rules in [triage_rules.md](triage_rules.md), which are not a model.
 5. A model counts as configured only if it is passed to the adapter with `approved: true`, a
    `version`, a `requiredInputs` list and a `predict(inputs)` function. The shipped app configures none.
 6. The adapter runs entirely on the device; no input is sent anywhere.

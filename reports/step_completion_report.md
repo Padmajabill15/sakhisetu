@@ -113,6 +113,14 @@ The e2e run is in desktop Chrome with an emulated 360px width. It has not been r
 - Added `pwa/vercel.json` and `pwa/.vercelignore` (static hosting, Root Directory `pwa`); corrected README statements
   about the dashboard pages and trained models. `test_pwa` and `test_dashboard` re-run after this: OK.
 
+## Step 9 (2026-12-23): offline triage, tips and eyelid check
+
+- `pwa/js/triage.js`: fixed rules (danger signs, BP, haemoglobin, eyelid colour) giving urgent / soon / routine, with
+  reasons, first steps, things to avoid, possible causes and daily care tips in 5 languages. Works offline; not AI.
+- Rules, sources and our own choices: `docs/triage_rules.md`. **No clinical review yet; translations unreviewed**
+  (rows added to the translation review sheet).
+- Windows: JS unit 42/42; browser test 13/13 in Chrome, now including triage with the network off.
+
 ## Known issues
 
 - Resolved 2026-10-21: the root `tmp*` folders came from an external Linux sandbox test run that could not delete files, not from the test suite; they were removed. `docs/project_master_guide.md` is now in the repo.
