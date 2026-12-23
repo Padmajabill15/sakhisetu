@@ -105,6 +105,14 @@ The e2e run is in desktop Chrome with an emulated 360px width. It has not been r
   AppTest); NFHS-5 model pages remain BLOCKED. PWA unchanged (still *Model unavailable*).
 - Tests (Linux py3.10, 2026-10-24): 216 run, 1 known Windows-path failure, 1 skip. Not yet re-run in the Windows `.venv`.
 
+## Step 8 (2026-12-23): Windows re-check and Vercel settings
+
+- Windows `.venv`: all 21 test files, run in three parallel groups (87 + 44 + 85), 216 run, OK (1 skip: the browser
+  test, run separately). JS unit 33/33. Browser test 13/13 in Windows Chrome.
+- All nine dashboard pages rendered with the local public data and no errors; NFHS-5 model pages remain BLOCKED.
+- Added `pwa/vercel.json` and `pwa/.vercelignore` (static hosting, Root Directory `pwa`); corrected README statements
+  about the dashboard pages and trained models. `test_pwa` and `test_dashboard` re-run after this: OK.
+
 ## Known issues
 
 - Resolved 2026-10-21: the root `tmp*` folders came from an external Linux sandbox test run that could not delete files, not from the test suite; they were removed. `docs/project_master_guide.md` is now in the repo.

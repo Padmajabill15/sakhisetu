@@ -4,7 +4,7 @@
 
 ## What SakhiSetu is
 
-The planned system will organize approved maternal-health data and, after data quality, clinical review, and validation, may help a health worker prioritize follow-up. Any future risk output must be treated as a triage aid for trained people to review, not as a diagnosis, a replacement for clinical judgment, or a reason to delay care. This repository contains a published aggregate FR375 report, a dashboard whose result pages are blocked, and an offline ASHA web app, but no individual-level NFHS-5 data, trained model, or performance claims.
+The planned system will organize approved maternal-health data and, after data quality, clinical review, and validation, may help a health worker prioritize follow-up. Any future risk output must be treated as a triage aid for trained people to review, not as a diagnosis, a replacement for clinical judgment, or a reason to delay care. This repository contains the code for an offline ASHA web app, a dashboard, and a data and modelling pipeline. It has no individual-level NFHS-5 data and no clinically validated model. The only model results are from a small public benchmark (see below), and they are not evidence of performance in India.
 
 The project relates to **SDG 3: Good Health and Well-being**, through its focus on maternal health, and **SDG 5: Gender Equality**, through its focus on equitable access to health support for women. These are project goals, not claims that the software itself achieves either goal.
 
@@ -69,7 +69,7 @@ model trained on another country's data is not suitable for giving risk scores t
 - [docs/demo_script.md](docs/demo_script.md): 3-minute demo that shows blocked states honestly.
 - [reports/step_completion_report.md](reports/step_completion_report.md): latest test results and blockers.
 
-The Streamlit dashboard (`streamlit run dashboard/app.py`) has eight pages. Overview, Threshold Evaluation and Calibration show real results only when a verified run exists. District analytics, Triage / review, Explainability and What-if are BLOCKED and show no numbers. Fairness stays BLOCKED until `python -m src.run_fairness models/<run_id>` has audited a verified run; `src/fairness.py` and `src/run_fairness.py` are tested on synthetic data only.
+The Streamlit dashboard (`streamlit run dashboard/app.py`) has nine pages. District analytics and Public benchmark (UCI) show real public data once the files above are on your computer and their commands have been run. Overview, Threshold Evaluation and Calibration show results only when a verified NFHS-5 run exists. Triage / review, Explainability and What-if are BLOCKED and show no numbers. Fairness stays BLOCKED until `python -m src.run_fairness models/<run_id>` has audited a verified run; `src/fairness.py` and `src/run_fairness.py` are tested on synthetic data only.
 
 ## Windows setup
 
@@ -101,4 +101,4 @@ The project includes a provenance-checked DuckDB import and gated SQL analytics 
 
 The feature and provisional-label design is documented in [reports/feature_engineering_protocol.md](reports/feature_engineering_protocol.md). No default predictor set is approved, and the label function can only emit provisional positives from supported, observed criteria; otherwise outcomes remain unknown while mappings are unresolved. Nothing has been validated against real NFHS-5 individual data.
 
-The baseline Logistic Regression/XGBoost pipeline is documented in [reports/modeling_protocol.md](reports/modeling_protocol.md). It requires a reviewed approval manifest, complete target, verified state/UT split field, and an authorized cleaned dataset; none are available yet, so no real model has been trained.
+The baseline Logistic Regression/XGBoost pipeline is documented in [reports/modeling_protocol.md](reports/modeling_protocol.md). It requires a reviewed approval manifest, complete target, verified state/UT split field, and an authorized cleaned dataset; none are available yet, so no NFHS-5 model has been trained.

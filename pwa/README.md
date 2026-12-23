@@ -33,6 +33,12 @@ Install: Chrome/Edge show an install icon in the address bar, and the home scree
 *Install app* button when the browser offers it. Open the app once online so the shell is cached;
 after that it opens offline.
 
+## Deploy to Vercel
+
+This folder is a static site, so there is nothing to build. Import the GitHub repository in Vercel and set
+**Root Directory** to `pwa`; `vercel.json` holds the remaining settings. Vercel serves HTTPS, so offline use and
+installation work there. Only this app goes to Vercel: the Streamlit dashboard needs a Python host.
+
 ## Layout
 
 ```
